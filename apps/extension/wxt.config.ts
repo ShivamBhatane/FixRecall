@@ -1,0 +1,18 @@
+import tailwindcss from '@tailwindcss/vite';
+import { defineConfig } from 'wxt';
+
+export default defineConfig({
+  modules: ['@wxt-dev/module-react'],
+  manifest: {
+    name: 'FixRecall',
+    description: 'Save the fixes you find and find them again later.',
+    version: '0.1.0',
+    permissions: ['contextMenus', 'storage', 'activeTab', 'scripting'],
+    action: {
+      default_title: 'Open FixRecall',
+    },
+  },
+  vite: () => ({
+    plugins: [tailwindcss()],
+  }),
+});
