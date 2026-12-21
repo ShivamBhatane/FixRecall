@@ -1,8 +1,10 @@
 import type { Fix } from '@fixrecall/shared';
+import type { User } from '@supabase/supabase-js';
 import { useEffect, useState } from 'react';
 import { browser, type Browser } from 'wxt/browser';
 
-import { LogoIcon } from '../../components/Icons';
+import { LogoIcon, LogOutIcon } from '../../components/Icons';
+import { signInWithGoogle, signOutLocally } from '../../lib/auth';
 import {
   EMPTY_FIX_FORM,
   formFromCapture,
@@ -11,6 +13,7 @@ import {
   type FixFormField,
   type FixFormState,
 } from '../../lib/form';
+import { describeAuthError } from '../../lib/oauth';
 import {
   clearPendingCapture,
   createFix,
@@ -20,10 +23,18 @@ import {
   STORAGE_KEYS,
   type PendingCapture,
 } from '../../lib/storage';
+import { getSupabaseClient } from '../../lib/supabase';
 import { FixList } from './components/FixList';
+import { LoginScreen } from './components/LoginScreen';
 import { SaveForm, type SaveStatus } from './components/SaveForm';
 
 export default function App() {
+  const [user, setUser] = useState<User | null>(null);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [signingIn, setSigningIn] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
+
   const [fixes, setFixes] = useState<Fix[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -32,6 +43,45 @@ export default function App() {
   const [captured, setCaptured] = useState<PendingCapture | null>(null);
   const [status, setStatus] = useState<SaveStatus | null>(null);
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    let unsubscribe: (() => void) | undefined;
+
+    try {
+      const supabase = getSupabaseClient();
+
+      const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+        if (!active) return;
+        setUser(session?.user ?? null);
+        if (session?.user) setAuthError(null);
+        setAuthLoading(false);
+      });
+      unsubscribe = () => data.subscription.unsubscribe();
+
+      void supabase.auth
+        .getSession()
+        .then(({ data: sessionData, error }) => {
+          if (!active) return;
+          if (error) setAuthError(describeAuthError(error));
+          setUser(sessionData.session?.user ?? null);
+          setAuthLoading(false);
+        })
+        .catch((error: unknown) => {
+          if (!active) return;
+          setAuthError(describeAuthError(error));
+          setAuthLoading(false);
+        });
+    } catch (error) {
+      setAuthError(describeAuthError(error));
+      setAuthLoading(false);
+    }
+
+    return () => {
+      active = false;
+      unsubscribe?.();
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -153,6 +203,38 @@ export default function App() {
     setStatus(null);
   }
 
+  async function handleGoogleSignIn() {
+    setSigningIn(true);
+    setAuthError(null);
+
+    try {
+      await signInWithGoogle();
+    } catch (error) {
+      console.error('[FixRecall] Google sign-in failed.', error);
+      setAuthError(describeAuthError(error));
+    } finally {
+      setSigningIn(false);
+    }
+  }
+
+  async function handleSignOut() {
+    setSigningOut(true);
+    setAuthError(null);
+
+    try {
+      await signOutLocally();
+      setUser(null);
+    } catch (error) {
+      console.error('[FixRecall] Sign-out failed.', error);
+      setAuthError(describeAuthError(error));
+    } finally {
+      setSigningOut(false);
+    }
+  }
+
+  const email = user?.email ?? 'Google account';
+  const initial = email.slice(0, 1).toUpperCase();
+
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
       <header className="relative overflow-hidden bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-600 px-4 pb-5 pt-4 text-white">
@@ -169,40 +251,92 @@ export default function App() {
             <p className="text-xs text-indigo-100">Remember every fix.</p>
           </div>
           <span className="ml-auto shrink-0 rounded-full bg-white/15 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide ring-1 ring-white/20">
-            Local
+            {user ? 'Local' : 'Sign in'}
           </span>
         </div>
       </header>
 
-      <main className="space-y-5 px-4 py-4">
-        {loadError ? (
+      {authLoading ? (
+        <main className="flex flex-col items-center justify-center gap-3 px-4 py-16 text-center">
           <div
-            role="alert"
-            className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs text-rose-700"
-          >
-            {loadError}
-          </div>
-        ) : null}
-
-        <SaveForm
-          form={form}
-          errors={fieldErrors}
-          captured={captured}
-          status={status}
-          saving={saving}
-          onChange={handleFieldChange}
-          onSubmit={() => {
-            void handleSubmit();
+            className="h-6 w-6 animate-spin rounded-full border-2 border-indigo-200 border-t-indigo-600"
+            aria-hidden="true"
+          />
+          <p className="text-xs text-slate-500">Checking your session…</p>
+        </main>
+      ) : !user ? (
+        <LoginScreen
+          error={authError}
+          signingIn={signingIn}
+          onSignIn={() => {
+            void handleGoogleSignIn();
           }}
-          onClear={handleClear}
-          onDismissCapture={() => setCaptured(null)}
         />
+      ) : (
+        <main className="space-y-5 px-4 py-4">
+          {authError ? (
+            <div
+              role="alert"
+              className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs text-rose-700"
+            >
+              {authError}
+            </div>
+          ) : null}
 
-        <FixList fixes={fixes} loading={loading} />
-      </main>
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-sm">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-xs font-bold text-indigo-600">
+                {initial}
+              </span>
+              <div className="min-w-0">
+                <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+                  Signed in
+                </p>
+                <p className="truncate text-xs font-medium text-slate-700">{email}</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                void handleSignOut();
+              }}
+              disabled={signingOut}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <LogOutIcon className="h-3.5 w-3.5" />
+              {signingOut ? 'Signing out…' : 'Sign out'}
+            </button>
+          </div>
+
+          {loadError ? (
+            <div
+              role="alert"
+              className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs text-rose-700"
+            >
+              {loadError}
+            </div>
+          ) : null}
+
+          <SaveForm
+            form={form}
+            errors={fieldErrors}
+            captured={captured}
+            status={status}
+            saving={saving}
+            onChange={handleFieldChange}
+            onSubmit={() => {
+              void handleSubmit();
+            }}
+            onClear={handleClear}
+            onDismissCapture={() => setCaptured(null)}
+          />
+
+          <FixList fixes={fixes} loading={loading} />
+        </main>
+      )}
 
       <footer className="px-4 pb-5 text-center text-[10px] text-slate-400">
-        Phase 1 preview · fixes stay in Chrome local storage
+        Phase 2 · Google sign-in enabled · fixes stay in Chrome local storage until cloud sync
       </footer>
     </div>
   );
