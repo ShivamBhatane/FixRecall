@@ -3,6 +3,11 @@ import { defineConfig } from 'wxt';
 
 export default defineConfig({
   modules: ['@wxt-dev/module-react'],
+  dev: {
+    server: {
+      port: 3010,
+    },
+  },
   manifest: {
     name: 'FixRecall',
     description: 'Save the fixes you find and find them again later.',
