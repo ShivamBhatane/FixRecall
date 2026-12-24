@@ -1,11 +1,13 @@
 import type { Fix } from '@fixrecall/shared';
 
-import { ExternalLinkIcon, InboxIcon } from '../../../components/Icons';
+import { AlertCircleIcon, ExternalLinkIcon, InboxIcon } from '../../../components/Icons';
 import { formatSavedDate, getExcerpt, getSourceDomain } from '../../../lib/domain';
 
 interface FixListProps {
   fixes: Fix[];
   loading: boolean;
+  error: string | null;
+  onRetry: () => void;
 }
 
 function EmptyState() {
@@ -16,9 +18,31 @@ function EmptyState() {
       </div>
       <h3 className="mt-3 text-sm font-semibold text-slate-800">No fixes saved yet</h3>
       <p className="mx-auto mt-1 max-w-xs text-xs leading-relaxed text-slate-500">
-        Highlight text on any page, right-click it, and choose “Save to FixRecall”. Or fill in the
-        form above anytime.
+        Highlight text on any page, right-click it, and choose &quot;Save to FixRecall&quot;. Or
+        fill in the form above anytime. Fixes you save are synced to your account.
       </p>
+    </div>
+  );
+}
+
+function LoadErrorState({ message, onRetry }: { message: string; onRetry: () => void }) {
+  return (
+    <div
+      role="alert"
+      className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-6 text-center"
+    >
+      <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-rose-100 text-rose-500">
+        <AlertCircleIcon className="h-5 w-5" />
+      </div>
+      <h3 className="mt-3 text-sm font-semibold text-rose-800">Could not load your fixes</h3>
+      <p className="mx-auto mt-1 max-w-xs text-xs leading-relaxed text-rose-600">{message}</p>
+      <button
+        type="button"
+        onClick={onRetry}
+        className="mt-3 inline-flex items-center justify-center rounded-lg bg-rose-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-rose-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 focus-visible:ring-offset-2"
+      >
+        Retry
+      </button>
     </div>
   );
 }
@@ -94,7 +118,7 @@ function FixCard({ fix }: { fix: Fix }) {
   );
 }
 
-export function FixList({ fixes, loading }: FixListProps) {
+export function FixList({ fixes, loading, error, onRetry }: FixListProps) {
   return (
     <section aria-labelledby="saved-fixes-heading" className="space-y-3">
       <div className="flex items-end justify-between gap-2 px-0.5">
@@ -102,7 +126,7 @@ export function FixList({ fixes, loading }: FixListProps) {
           <h2 id="saved-fixes-heading" className="text-sm font-semibold text-slate-900">
             Saved fixes
           </h2>
-          <p className="text-xs text-slate-500">Stored on this device for now.</p>
+          <p className="text-xs text-slate-500">Synced to your Google account.</p>
         </div>
         <span className="rounded-full bg-slate-200/80 px-2 py-0.5 text-[11px] font-semibold text-slate-700">
           {fixes.length}
@@ -110,9 +134,15 @@ export function FixList({ fixes, loading }: FixListProps) {
       </div>
 
       {loading ? (
-        <div className="rounded-xl border border-slate-200 bg-white px-4 py-5 text-center text-xs text-slate-500">
+        <div className="flex items-center justify-center gap-2.5 rounded-xl border border-slate-200 bg-white px-4 py-5 text-xs text-slate-500">
+          <span
+            className="h-4 w-4 animate-spin rounded-full border-2 border-indigo-200 border-t-indigo-600"
+            aria-hidden="true"
+          />
           Loading saved fixes…
         </div>
+      ) : error ? (
+        <LoadErrorState message={error} onRetry={onRetry} />
       ) : fixes.length === 0 ? (
         <EmptyState />
       ) : (

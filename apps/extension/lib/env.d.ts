@@ -1,6 +1,7 @@
 interface ImportMetaEnv {
   readonly WXT_PUBLIC_SUPABASE_URL?: string;
   readonly WXT_PUBLIC_SUPABASE_ANON_KEY?: string;
+  readonly WXT_PUBLIC_API_BASE_URL?: string;
 }
 
 interface ImportMeta {

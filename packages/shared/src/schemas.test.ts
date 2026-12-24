@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
-import { fixDraftSchema, fixSchema, searchResultSchema } from './index';
+import {
+  apiErrorResponseSchema,
+  fixDraftSchema,
+  fixListResponseSchema,
+  fixPatchSchema,
+  fixResponseSchema,
+  fixSchema,
+  searchResultSchema,
+} from './index';
 
 const validDraft = {
   title: 'Fix CORS error on localhost',
@@ -88,5 +96,49 @@ describe('searchResultSchema', () => {
     });
 
     expect(result.success).toBe(true);
+  });
+});
+
+describe('fixPatchSchema', () => {
+  it('keeps omitted fields undefined instead of filling defaults', () => {
+    const result = fixPatchSchema.parse({ title: '  New title  ' });
+
+    expect(result).toEqual({ title: 'New title' });
+  });
+
+  it('rejects an empty patch and invalid values', () => {
+    expect(fixPatchSchema.safeParse({}).success).toBe(false);
+    expect(fixPatchSchema.safeParse({ title: '   ' }).success).toBe(false);
+    expect(fixPatchSchema.safeParse({ sourceUrl: 'not-a-url' }).success).toBe(false);
+    expect(fixPatchSchema.safeParse({ unknown: 'value' }).success).toBe(false);
+  });
+});
+
+describe('API response schemas', () => {
+  it('validates fix and list envelopes', () => {
+    const now = new Date().toISOString();
+    const fix = {
+      ...validDraft,
+      id: crypto.randomUUID(),
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    expect(fixResponseSchema.safeParse({ fix }).success).toBe(true);
+    expect(fixListResponseSchema.safeParse({ fixes: [fix] }).success).toBe(true);
+    expect(fixListResponseSchema.safeParse({ fixes: [{ broken: true }] }).success).toBe(false);
+  });
+
+  it('validates the shared error envelope', () => {
+    expect(
+      apiErrorResponseSchema.safeParse({
+        error: {
+          code: 'validation_error',
+          message: 'Check the form and try again.',
+          details: [{ path: 'title', message: 'Add a short title' }],
+        },
+      }).success,
+    ).toBe(true);
+    expect(apiErrorResponseSchema.safeParse({ error: { code: 'x' } }).success).toBe(false);
   });
 });

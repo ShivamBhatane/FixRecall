@@ -16,8 +16,8 @@ export function LoginScreen({ error, signingIn, onSignIn }: LoginScreenProps) {
           </div>
           <h2 className="mt-3 text-base font-semibold text-slate-900">Sign in to FixRecall</h2>
           <p className="mt-1 max-w-xs text-xs leading-relaxed text-slate-500">
-            Use your Google account to connect this extension. In Phase 2 your saved fixes still
-            stay locally in Chrome until cloud sync arrives next.
+            Use your Google account to connect this extension. Your saved fixes sync to your account
+            and appear wherever you sign in.
           </p>
         </div>
 
@@ -41,7 +41,7 @@ export function LoginScreen({ error, signingIn, onSignIn }: LoginScreenProps) {
               className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-indigo-500"
               aria-hidden="true"
             />
-            Your session stays in this browser profile
+            Saved fixes stay private to your account
           </li>
         </ul>
 

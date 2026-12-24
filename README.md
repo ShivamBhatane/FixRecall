@@ -2,10 +2,11 @@
 
 A Chrome extension that remembers the fixes you find and helps you find them again by meaning.
 
-> **Current status: Phase 2 complete (database + login).**  
-> The extension has a Google sign-in screen powered by Supabase Auth. Saved fixes are still
-> stored locally in Chrome until cloud sync is added in Phase 3. The database migrations,
-> dashboard login, and API token verification live on the `backend` branch.
+> **Current status: Phase 3 complete (cloud sync).**  
+> Saved fixes are sent to the backend's `/api/fixes` API with your Supabase login token,
+> stored in Supabase with a 768-dimension Gemini embedding, and loaded again whenever you
+> sign in — including in another Chrome profile. The database migrations, dashboard login,
+> fixes API, and Gemini integration live on the `backend` branch.
 
 ## What works right now
 
@@ -14,12 +15,17 @@ A Chrome extension that remembers the fixes you find and helps you find them aga
 - Session persisted in `chrome.storage.local`, so you stay signed in across side panel
   reopens and browser restarts.
 - Your signed-in email is shown in the side panel, with a **Sign out** button.
-- All Phase 1 local save features remain after sign-in:
+- Fixes are saved to your account through the backend API:
   - highlight text, right-click → **Save to FixRecall**
   - side panel prefilled with the selection, page title, and URL
-  - save fixes locally with solution, note, and tags
-  - saved fixes persist after restarting Chrome
-- Friendly validation, loading, cancellation, and configuration error messages.
+  - save fixes with solution, note, and tags
+  - the backend generates an embedding and stores the fix in Supabase
+  - fixes load after sign-in and appear in any browser profile using the same account
+- Clear loading, empty, saving, and error states, including a **Retry** button if loading
+  fixes fails.
+- Old Phase 1/2 local-only fixes are intentionally left untouched in Chrome storage and are
+  not shown or uploaded.
+- Friendly validation, cancellation, expired-session, and configuration error messages.
 
 ## Project structure (frontend branch)
 
@@ -37,18 +43,19 @@ A Chrome extension that remembers the fixes you find and helps you find them aga
 │       │           └── FixList.tsx
 │       ├── components/Icons.tsx
 │       ├── lib/
+│       │   ├── api.ts                 # authenticated /api/fixes client + errors
 │       │   ├── auth.ts                # Chrome Identity + Supabase OAuth flow
 │       │   ├── oauth.ts               # callback parsing + friendly errors
 │       │   ├── supabase.ts            # Supabase client with chrome.storage adapter
 │       │   ├── domain.ts
 │       │   ├── form.ts
-│       │   └── storage.ts
+│       │   └── storage.ts             # pending right-click captures only
 │       ├── public/icon/
 │       ├── .env.example
 │       └── wxt.config.ts
 ├── packages/
-│   └── shared/                        # shared Zod schemas
-├── docs/phases/                       # Phase 1 and Phase 2 write-ups
+│   └── shared/                        # shared Zod schemas + API envelopes
+├── docs/phases/                       # Phase 1-3 write-ups
 ├── eslint.config.js
 ├── tsconfig.base.json
 └── package.json
@@ -59,7 +66,8 @@ The extension uses **WXT** (Manifest V3), **React**, **TypeScript**, **Tailwind 
 
 ## Setup
 
-Requirements: Node.js 22+ and Chrome.
+Requirements: Node.js 22+, Chrome, and the `backend` branch running locally on
+`http://localhost:3000` with a `GEMINI_API_KEY` in `apps/web/.env.local`.
 
 ```bash
 npm install
@@ -84,12 +92,28 @@ Copy `apps/extension/.env.example` to `apps/extension/.env.local` and fill in:
 ```dotenv
 WXT_PUBLIC_SUPABASE_URL=https://your-project-ref.supabase.co
 WXT_PUBLIC_SUPABASE_ANON_KEY=your-publishable-or-anon-key
+WXT_PUBLIC_API_BASE_URL=http://localhost:3000
 ```
 
-Only the **public** publishable/anon key belongs here. Never put a service-role/secret key
-in the extension or commit `.env.local`.
+`WXT_PUBLIC_API_BASE_URL` defaults to `http://localhost:3000` when omitted. When you deploy
+the backend later, point this at the HTTPS URL and add that origin to `host_permissions` in
+`apps/extension/wxt.config.ts`.
 
-### 3. Build and load
+Only the **public** publishable/anon key belongs here. Never put a service-role/secret key
+or `GEMINI_API_KEY` in the extension or commit `.env.local`.
+
+### 3. Run the backend
+
+On the `backend` branch, follow its README to configure Supabase and add `GEMINI_API_KEY`
+to `apps/web/.env.local`, then start the API:
+
+```bash
+npm run dev
+```
+
+It must be reachable at `http://localhost:3000` before saving or loading fixes.
+
+### 4. Build and load
 
 ```bash
 npm run build
@@ -102,14 +126,20 @@ npm run build
 
 For live development, run `npm run dev`.
 
-## Try Phase 2
+## Try Phase 3
 
-1. Open the side panel by clicking the FixRecall toolbar icon.
-2. Click **Continue with Google** and finish Google sign-in in the Chrome window.
-3. Confirm your email appears in the side panel.
-4. Save a fix and confirm it still appears after reloading the side panel or restarting the
-   browser.
-5. Click **Sign out** and confirm the login screen returns.
+1. Start the backend on `http://localhost:3000` with `GEMINI_API_KEY` set.
+2. Open the side panel and click **Continue with Google**.
+3. Confirm your email appears and the fixes list finishes loading (or shows the empty state).
+4. Save a fix. It should appear at the top with **Saved to your account**.
+5. In **Supabase → Table Editor → fixes**, confirm the row exists for your user and
+   `embedding` is non-null with 768 values:
+   `select user_id, title, vector_dims(embedding) from fixes order by created_at desc limit 5;`
+6. Open another Chrome profile, load the extension, and sign in with the same account — the
+   fix should appear. Signing in with a different account should not show it.
+7. Stop the backend and reopen the side panel to see the load-error state and **Retry**
+   button; start the backend again and click **Retry**.
+8. Click **Sign out** and confirm the login screen returns and the fix list is cleared.
 
 If sign-in fails with a redirect error, copy the extension callback URL printed in the error
 message and add it to Supabase Redirect URLs, then try again.
@@ -132,15 +162,17 @@ message and add it to Supabase Redirect URLs, then try again.
 `packages/shared` defines the Zod schemas both the extension and backend import:
 
 - `fixDraftSchema` — fields a user enters for a fix
+- `fixPatchSchema` — partial update payload for `PATCH /api/fixes/[id]`
 - `fixSchema` — a saved fix with `id`, `createdAt`, `updatedAt`
+- `fixResponseSchema`, `fixListResponseSchema`, `apiErrorResponseSchema` — API envelopes
 - `searchResultSchema` — a future search result
 
 ## Phase write-ups
 
 - [Phase 1 — Extension skeleton](docs/phases/phase-1-extension-skeleton.md)
 - [Phase 2 — Database and login](docs/phases/phase-2-database-and-login.md)
+- [Phase 3 — Save and list API](docs/phases/phase-3-save-and-list-api.md)
 
 ## Next phase
 
-Phase 3 adds the cloud fixes API (`POST/GET/PATCH/DELETE /api/fixes`), Gemini embeddings,
-and replaces local storage with cloud sync.
+Phase 4 adds meaning-based search on top of the saved fixes and their embeddings.

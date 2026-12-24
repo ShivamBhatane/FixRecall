@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { browser, type Browser } from 'wxt/browser';
 
 import { LogoIcon, LogOutIcon } from '../../components/Icons';
+import { createFix, describeApiError, listFixes } from '../../lib/api';
 import { signInWithGoogle, signOutLocally } from '../../lib/auth';
 import {
   EMPTY_FIX_FORM,
@@ -16,8 +17,6 @@ import {
 import { describeAuthError } from '../../lib/oauth';
 import {
   clearPendingCapture,
-  createFix,
-  getFixes,
   getPendingCapture,
   pendingCaptureSchema,
   STORAGE_KEYS,
@@ -36,13 +35,16 @@ export default function App() {
   const [signingOut, setSigningOut] = useState(false);
 
   const [fixes, setFixes] = useState<Fix[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [fixesLoading, setFixesLoading] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
   const [form, setForm] = useState<FixFormState>(EMPTY_FIX_FORM);
   const [fieldErrors, setFieldErrors] = useState<FixFormErrors>({});
   const [captured, setCaptured] = useState<PendingCapture | null>(null);
   const [status, setStatus] = useState<SaveStatus | null>(null);
   const [saving, setSaving] = useState(false);
+
+  const userId = user?.id ?? null;
 
   useEffect(() => {
     let active = true;
@@ -86,26 +88,21 @@ export default function App() {
   useEffect(() => {
     let active = true;
 
-    void (async () => {
-      try {
-        const [storedFixes, pendingCapture] = await Promise.all([getFixes(), getPendingCapture()]);
-        if (!active) return;
+    void getPendingCapture()
+      .then((pendingCapture) => {
+        if (!active || !pendingCapture) return;
 
-        setFixes(storedFixes);
-        if (pendingCapture) {
-          setForm(formFromCapture(pendingCapture));
-          setCaptured(pendingCapture);
-          void clearPendingCapture().catch((error) => {
-            console.warn('[FixRecall] Could not clear pending capture.', error);
-          });
-        }
-      } catch (error) {
-        console.error('[FixRecall] Could not load local fixes.', error);
-        if (active) setLoadError('Could not load saved fixes from this browser.');
-      } finally {
-        if (active) setLoading(false);
-      }
-    })();
+        setForm(formFromCapture(pendingCapture));
+        setCaptured(pendingCapture);
+        setFieldErrors({});
+        setStatus(null);
+        void clearPendingCapture().catch((error) => {
+          console.warn('[FixRecall] Could not clear pending capture.', error);
+        });
+      })
+      .catch((error: unknown) => {
+        console.error('[FixRecall] Could not load the pending capture.', error);
+      });
 
     return () => {
       active = false;
@@ -113,48 +110,68 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    let active = true;
-
     const handleStorageChange = (
       changes: Record<string, Browser.storage.StorageChange>,
       areaName: string,
     ) => {
       if (areaName !== 'local') return;
+      if (!(STORAGE_KEYS.pendingCapture in changes)) return;
 
-      if (STORAGE_KEYS.pendingCapture in changes) {
-        const newValue = changes[STORAGE_KEYS.pendingCapture]?.newValue;
-        if (newValue !== undefined) {
-          const parsed = pendingCaptureSchema.safeParse(newValue);
-          if (parsed.success) {
-            setForm(formFromCapture(parsed.data));
-            setCaptured(parsed.data);
-            setFieldErrors({});
-            setStatus(null);
-            void clearPendingCapture().catch((error) => {
-              console.warn('[FixRecall] Could not clear pending capture.', error);
-            });
-          }
-        }
-      }
+      const newValue = changes[STORAGE_KEYS.pendingCapture]?.newValue;
+      if (newValue === undefined) return;
 
-      if (STORAGE_KEYS.fixes in changes) {
-        void getFixes()
-          .then((nextFixes) => {
-            if (active) setFixes(nextFixes);
-          })
-          .catch((error) => {
-            console.warn('[FixRecall] Could not refresh saved fixes.', error);
-          });
-      }
+      const parsed = pendingCaptureSchema.safeParse(newValue);
+      if (!parsed.success) return;
+
+      setForm(formFromCapture(parsed.data));
+      setCaptured(parsed.data);
+      setFieldErrors({});
+      setStatus(null);
+      void clearPendingCapture().catch((error) => {
+        console.warn('[FixRecall] Could not clear pending capture.', error);
+      });
     };
 
     browser.storage.onChanged.addListener(handleStorageChange);
 
     return () => {
-      active = false;
       browser.storage.onChanged.removeListener(handleStorageChange);
     };
   }, []);
+
+  useEffect(() => {
+    if (!userId) {
+      setFixes([]);
+      setFixesLoading(false);
+      setLoadError(null);
+      return;
+    }
+
+    let active = true;
+    setFixes([]);
+    setFixesLoading(true);
+    setLoadError(null);
+
+    void listFixes()
+      .then((nextFixes) => {
+        if (active) setFixes(nextFixes);
+      })
+      .catch((error: unknown) => {
+        console.error('[FixRecall] Could not load cloud fixes.', error);
+        if (active) {
+          setLoadError(
+            describeApiError(error, 'Could not load your saved fixes. Please try again.'),
+          );
+        }
+      })
+      .finally(() => {
+        if (active) setFixesLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [userId, reloadKey]);
 
   function handleFieldChange(field: FixFormField, value: string) {
     setForm((previous) => ({ ...previous, [field]: value }));
@@ -181,16 +198,20 @@ export default function App() {
     try {
       const fix = await createFix(result.draft);
       setFixes((previous) => [fix, ...previous.filter((item) => item.id !== fix.id)]);
+      setLoadError(null);
       setForm(EMPTY_FIX_FORM);
       setFieldErrors({});
       setCaptured(null);
       setStatus({
         kind: 'success',
-        message: 'Saved locally. It will still be here after you restart Chrome.',
+        message: 'Saved to your account. It will appear wherever you sign in.',
       });
     } catch (error) {
       console.error('[FixRecall] Could not save fix.', error);
-      setStatus({ kind: 'error', message: 'Could not save this fix. Please try again.' });
+      setStatus({
+        kind: 'error',
+        message: describeApiError(error, 'Could not save this fix. Please try again.'),
+      });
     } finally {
       setSaving(false);
     }
@@ -223,6 +244,9 @@ export default function App() {
 
     try {
       await signOutLocally();
+      setFixes([]);
+      setLoadError(null);
+      setStatus(null);
       setUser(null);
     } catch (error) {
       console.error('[FixRecall] Sign-out failed.', error);
@@ -251,7 +275,7 @@ export default function App() {
             <p className="text-xs text-indigo-100">Remember every fix.</p>
           </div>
           <span className="ml-auto shrink-0 rounded-full bg-white/15 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide ring-1 ring-white/20">
-            {user ? 'Local' : 'Sign in'}
+            {user ? 'Synced' : 'Sign in'}
           </span>
         </div>
       </header>
@@ -308,15 +332,6 @@ export default function App() {
             </button>
           </div>
 
-          {loadError ? (
-            <div
-              role="alert"
-              className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs text-rose-700"
-            >
-              {loadError}
-            </div>
-          ) : null}
-
           <SaveForm
             form={form}
             errors={fieldErrors}
@@ -331,12 +346,17 @@ export default function App() {
             onDismissCapture={() => setCaptured(null)}
           />
 
-          <FixList fixes={fixes} loading={loading} />
+          <FixList
+            fixes={fixes}
+            loading={fixesLoading}
+            error={loadError}
+            onRetry={() => setReloadKey((previous) => previous + 1)}
+          />
         </main>
       )}
 
       <footer className="px-4 pb-5 text-center text-[10px] text-slate-400">
-        Phase 2 · Google sign-in enabled · fixes stay in Chrome local storage until cloud sync
+        Phase 3 · Google sign-in · fixes sync to your account
       </footer>
     </div>
   );

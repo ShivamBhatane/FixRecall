@@ -3,65 +3,15 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('wxt/browser', () => ({ browser: fakeBrowser }));
 
-import {
-  clearPendingCapture,
-  createFix,
-  getFixes,
-  getPendingCapture,
-  setPendingCapture,
-  STORAGE_KEYS,
-} from './storage';
-
-const validDraft = {
-  title: 'Fix CORS error',
-  errorText: 'Blocked by CORS policy',
-  solutionText: 'Add the origin to the allowlist',
-  note: '',
-  sourceUrl: 'https://example.com/cors',
-  sourceDomain: 'example.com',
-  tags: ['cors'],
-};
+import { clearPendingCapture, getPendingCapture, setPendingCapture, STORAGE_KEYS } from './storage';
 
 describe('local storage', () => {
   beforeEach(() => {
     fakeBrowser.reset();
   });
 
-  it('starts with no fixes or pending capture', async () => {
-    await expect(getFixes()).resolves.toEqual([]);
+  it('starts with no pending capture', async () => {
     await expect(getPendingCapture()).resolves.toBeNull();
-  });
-
-  it('saves fixes locally and returns them newest first', async () => {
-    const first = await createFix(validDraft);
-    const second = await createFix({ ...validDraft, title: 'Second fix' });
-
-    const stored = await getFixes();
-    expect(stored).toHaveLength(2);
-    expect(stored.map((fix) => fix.id)).toEqual([second.id, first.id]);
-    expect(stored[0]?.title).toBe('Second fix');
-  });
-
-  it('persists fixes under the expected storage key', async () => {
-    const fix = await createFix(validDraft);
-    const raw = await fakeBrowser.storage.local.get(STORAGE_KEYS.fixes);
-
-    expect(raw[STORAGE_KEYS.fixes]).toEqual([fix]);
-  });
-
-  it('rejects invalid fixes before saving', async () => {
-    await expect(createFix({ ...validDraft, title: '' })).rejects.toThrow();
-    await expect(getFixes()).resolves.toEqual([]);
-  });
-
-  it('ignores corrupted data in storage', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    await fakeBrowser.storage.local.set({ [STORAGE_KEYS.fixes]: [{ broken: true }] });
-
-    await expect(getFixes()).resolves.toEqual([]);
-    expect(warn).toHaveBeenCalled();
-
-    warn.mockRestore();
   });
 
   it('stores and clears a pending capture', async () => {
@@ -75,8 +25,48 @@ describe('local storage', () => {
 
     await setPendingCapture(capture);
     await expect(getPendingCapture()).resolves.toEqual(capture);
+    expect(
+      (await fakeBrowser.storage.local.get(STORAGE_KEYS.pendingCapture))[
+        STORAGE_KEYS.pendingCapture
+      ],
+    ).toEqual(capture);
 
     await clearPendingCapture();
     await expect(getPendingCapture()).resolves.toBeNull();
+  });
+
+  it('ignores corrupted pending capture data', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    await fakeBrowser.storage.local.set({
+      [STORAGE_KEYS.pendingCapture]: { broken: true },
+    });
+
+    await expect(getPendingCapture()).resolves.toBeNull();
+    expect(warn).toHaveBeenCalled();
+
+    warn.mockRestore();
+  });
+
+  it('leaves old local-only fixes untouched', async () => {
+    const legacyFixes = [
+      {
+        id: '00000000-0000-4000-8000-000000000001',
+        title: 'Old local fix',
+      },
+    ];
+    await fakeBrowser.storage.local.set({ 'fixrecall:fixes': legacyFixes });
+
+    const capture = {
+      title: 'Example page',
+      errorText: 'Selected text',
+      sourceUrl: 'https://example.com',
+      sourceDomain: 'example.com',
+      capturedAt: new Date().toISOString(),
+    };
+    await setPendingCapture(capture);
+    await clearPendingCapture();
+
+    const stored = await fakeBrowser.storage.local.get('fixrecall:fixes');
+    expect(stored['fixrecall:fixes']).toEqual(legacyFixes);
   });
 });
