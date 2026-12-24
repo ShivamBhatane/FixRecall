@@ -114,6 +114,28 @@ describe('createFixesApi', () => {
     expect(new Headers(init.headers).get('authorization')).toBe('Bearer token-1');
   });
 
+  it('accepts Postgres timestamptz offsets in list and create responses', async () => {
+    const auth = createAuthClient();
+    const storedFix = {
+      ...fix,
+      createdAt: '2026-12-24T10:00:00.123456+00:00',
+      updatedAt: '2026-12-24T10:00:00.123456+00:00',
+    };
+    const fetchMock = createFetchMock((_url, init) =>
+      init.method === 'POST'
+        ? jsonResponse({ fix: storedFix }, { status: 201 })
+        : jsonResponse({ fixes: [storedFix] }),
+    );
+    const api = createFixesApi({
+      baseUrl: 'http://api.test',
+      fetchImpl: fetchMock as unknown as typeof fetch,
+      getAuthClient: () => auth.client,
+    });
+
+    await expect(api.listFixes()).resolves.toEqual([storedFix]);
+    await expect(api.createFix(validDraft)).resolves.toEqual(storedFix);
+  });
+
   it('creates a fix with a normalized JSON body', async () => {
     const auth = createAuthClient();
     const fetchMock = createFetchMock(() => jsonResponse({ fix }, { status: 201 }));

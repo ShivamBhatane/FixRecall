@@ -80,6 +80,19 @@ describe('fixSchema', () => {
 
     expect(result.success).toBe(true);
   });
+
+  it('accepts Postgres timestamptz offsets returned by Supabase', () => {
+    const fix = {
+      ...validDraft,
+      id: crypto.randomUUID(),
+      createdAt: '2026-12-24T10:00:00.123456+00:00',
+      updatedAt: '2026-12-24T10:00:00.123456+00:00',
+    };
+
+    expect(fixSchema.safeParse(fix).success).toBe(true);
+    expect(fixResponseSchema.safeParse({ fix }).success).toBe(true);
+    expect(fixListResponseSchema.safeParse({ fixes: [fix] }).success).toBe(true);
+  });
 });
 
 describe('searchResultSchema', () => {
@@ -92,6 +105,21 @@ describe('searchResultSchema', () => {
       sourceUrl: 'https://developer.mozilla.org/en-US/docs/Web/HTTP/CORS',
       tags: ['cors'],
       createdAt: new Date().toISOString(),
+      score: 0.82,
+    });
+
+    expect(result.success).toBe(true);
+  });
+
+  it('accepts Postgres timestamptz offsets in search results', () => {
+    const result = searchResultSchema.safeParse({
+      id: crypto.randomUUID(),
+      title: 'Fix CORS error',
+      snippet: 'Add the origin to the API allowlist',
+      sourceDomain: 'developer.mozilla.org',
+      sourceUrl: 'https://developer.mozilla.org/en-US/docs/Web/HTTP/CORS',
+      tags: ['cors'],
+      createdAt: '2026-12-24T10:00:00.123456+00:00',
       score: 0.82,
     });
 

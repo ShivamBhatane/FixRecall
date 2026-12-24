@@ -53,8 +53,10 @@ export const fixDraftSchema = fixFieldsSchema.refine(hasErrorOrSolution, {
 export const fixSchema = fixFieldsSchema
   .extend({
     id: z.uuid(),
-    createdAt: z.iso.datetime(),
-    updatedAt: z.iso.datetime(),
+    // Supabase/PostgREST serializes timestamptz columns with a "+00:00" offset
+    // rather than "Z", so accept explicit offsets as well as UTC.
+    createdAt: z.iso.datetime({ offset: true }),
+    updatedAt: z.iso.datetime({ offset: true }),
   })
   .refine(hasErrorOrSolution, {
     path: ['errorText'],
