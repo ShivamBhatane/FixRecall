@@ -1,6 +1,9 @@
 import { createClient } from '@supabase/supabase-js';
 
+import { apiError } from '@/lib/api/errors';
 import { SupabaseConfigError, getSupabaseConfig } from '@/lib/supabase/config';
+
+export { apiError };
 
 export interface ApiUser {
   id: string;
@@ -24,10 +27,6 @@ export function extractBearerToken(header: string | null): string | null {
 
   const match = /^Bearer\s+(\S+)$/i.exec(header.trim());
   return match?.[1] ?? null;
-}
-
-export function apiError(status: number, code: string, message: string): Response {
-  return Response.json({ error: { code, message } }, { status });
 }
 
 /**

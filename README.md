@@ -2,25 +2,28 @@
 
 A Chrome extension that remembers the fixes you find and helps you find them again by meaning.
 
-> **Current status: Phase 2 complete (database, RLS, and login).**  
-> This `backend` branch contains the Supabase SQL migrations, Row Level Security
-> policies, the RLS isolation test, the Next.js dashboard login page, and the API
-> token-verification helper. The extension side-panel login screen lives on the
-> `frontend` branch. Saved fixes are still stored locally in Chrome until cloud
-> sync arrives in Phase 3.
+> **Current status: Phase 3 API complete (save and list API).**  
+> This `backend` branch contains the fixes CRUD API, Gemini embedding generation
+> with retry/backoff, per-user rate limiting, the shared API schemas, and their
+> tests. The extension cloud-sync side panel lives on the `frontend` branch. Old
+> fixes saved locally in Chrome before Phase 3 are intentionally left untouched.
 
 ## What lives on this branch
 
 ```text
 .
 ├── apps/
-│   └── web/                              # Next.js 16 dashboard (App Router)
+│   └── web/                              # Next.js 16 dashboard + API (App Router)
 │       ├── app/
 │       │   ├── page.tsx                  # redirects to /dashboard
 │       │   ├── login/page.tsx            # Google sign-in page
 │       │   ├── auth/callback/route.ts    # exchanges the OAuth code for a session
 │       │   ├── dashboard/page.tsx        # signed-in account page
-│       │   └── api/me/route.ts           # example protected route
+│       │   └── api/
+│       │       ├── me/route.ts           # example protected route
+│       │       └── fixes/
+│       │           ├── route.ts          # GET/POST saved fixes
+│       │           └── [id]/route.ts     # PATCH/DELETE one fix
 │       ├── components/
 │       │   ├── LoginPanel.tsx            # Continue with Google button + errors
 │       │   ├── ApiCheckCard.tsx          # calls /api/me with the access token
@@ -28,12 +31,16 @@ A Chrome extension that remembers the fixes you find and helps you find them aga
 │       │   └── Icons.tsx
 │       ├── lib/
 │       │   ├── api-auth.ts               # verifies Bearer tokens in API routes
+│       │   ├── api/errors.ts             # shared API error envelope helpers
 │       │   ├── auth/{errors,redirect}.ts # callback error + safe redirect helpers
-│       │   └── supabase/{config,client,server,proxy}.ts
+│       │   ├── embeddings/               # Gemini client, chunking, retries
+│       │   ├── fixes/                    # handlers, service, repository, mapping
+│       │   ├── rate-limit.ts             # simple per-user in-memory limiter
+│       │   └── supabase/{config,client,server,proxy,user-client}.ts
 │       ├── proxy.ts                      # refreshes Supabase session cookies
 │       └── .env.example
 ├── packages/
-│   └── shared/                           # shared Zod schemas
+│   └── shared/                           # shared Zod schemas + API envelopes
 ├── supabase/
 │   ├── migrations/
 │   │   ├── 20261221000000_create_core_tables.sql
@@ -42,14 +49,16 @@ A Chrome extension that remembers the fixes you find and helps you find them aga
 │       └── rls_isolation.sql             # proves account A cannot read account B
 ├── docs/phases/
 │   ├── phase-1-extension-skeleton.md
-│   └── phase-2-database-and-login.md
+│   ├── phase-2-database-and-login.md
+│   └── phase-3-save-and-list-api.md
 ├── eslint.config.js
 ├── tsconfig.base.json
 └── package.json
 ```
 
 The dashboard uses **Next.js 16**, **React 19**, **TypeScript**, **Tailwind CSS 4**,
-**Supabase Auth (`@supabase/ssr`)**, and **Zod** (in `packages/shared`).
+**Supabase Auth (`@supabase/ssr`)**, **Gemini embeddings**, and **Zod** (in
+`packages/shared`).
 
 ## Database design
 
@@ -72,7 +81,8 @@ Two tables live in the `public` schema:
 
 ## Setup
 
-Requirements: Node.js 22+, a Supabase project, and a Google Cloud project for OAuth.
+Requirements: Node.js 22+, a Supabase project, a Google Cloud project for OAuth,
+and a Gemini API key from Google AI Studio (for Phase 3 embeddings).
 
 ### 1. Run the SQL migrations
 
@@ -117,11 +127,18 @@ Copy `apps/web/.env.example` to `apps/web/.env.local` and fill in:
 ```dotenv
 NEXT_PUBLIC_SUPABASE_URL=https://your-project-ref.supabase.co
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=your-publishable-or-anon-key
+GEMINI_API_KEY=your-gemini-api-key
 ```
 
-Use only the **public** publishable (or legacy anon) key here. Never put a
-`service_role` / secret key in a `NEXT_PUBLIC_*` variable. Do not commit `.env.local`
-— it is ignored by git.
+Create the Gemini key at <https://aistudio.google.com/app/apikey>. It is a
+**server-only secret**: keep it in `apps/web/.env.local` (and later in Vercel's
+environment settings), never in the extension, never in git, and never in chat.
+Restart `npm run dev` after changing it. An optional `GEMINI_EMBEDDING_MODEL`
+overrides the default `gemini-embedding-001`.
+
+Use only the **public** publishable (or legacy anon) key for the Supabase variables
+here. Never put a `service_role` / secret key in a `NEXT_PUBLIC_*` variable. Do not
+commit `.env.local` — it is ignored by git.
 
 ```bash
 npm run dev
@@ -186,6 +203,60 @@ export async function GET(request: Request) {
 check** card fetches the browser session's access token and calls `/api/me` with
 it, so a successful sign-in shows **Token accepted** on the dashboard.
 
+## Fixes API (Phase 3)
+
+Every route requires `Authorization: Bearer <supabase_access_token>`. Each request
+creates a Supabase client scoped to that token, so Row Level Security applies to
+every read and write. No `service_role` key is used.
+
+| Method   | Route             | Success                | What it does                                                                        |
+| -------- | ----------------- | ---------------------- | ----------------------------------------------------------------------------------- |
+| `GET`    | `/api/fixes`      | `200 { fixes: Fix[] }` | Lists the signed-in user's fixes, newest first.                                     |
+| `POST`   | `/api/fixes`      | `201 { fix }`          | Validates a draft, generates a 768-dim Gemini embedding, and stores the row.        |
+| `PATCH`  | `/api/fixes/[id]` | `200 { fix }`          | Partially updates a fix; re-embeds only if title, error, solution, or note changed. |
+| `DELETE` | `/api/fixes/[id]` | `204` (empty body)     | Deletes one of the user's fixes.                                                    |
+
+`POST` accepts the shared `fixDraftSchema` fields: `title` (required), `errorText`,
+`solutionText`, `note`, `sourceUrl`, `sourceDomain`, and `tags`. `PATCH` accepts any
+non-empty subset. Responses use the camelCase `Fix` shape from `@fixrecall/shared`
+and never include the embedding vector.
+
+Failures always use the same envelope, `{ "error": { "code", "message", "details?" } }`:
+
+| Status | Codes                                                               | When                                                                       |
+| ------ | ------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `400`  | `validation_error`, `invalid_json`, `invalid_id`                    | Bad body, invalid fields/UUID, or an update that leaves no error/solution. |
+| `401`  | `unauthorized`                                                      | Missing, malformed, or expired token.                                      |
+| `404`  | `not_found`                                                         | Fix does not exist or belongs to another user.                             |
+| `429`  | `rate_limited`                                                      | More than 60 requests per minute for one user; includes `Retry-After`.     |
+| `500`  | `server_not_configured`, `internal_error`                           | Missing server env or an unexpected failure.                               |
+| `503`  | `embedding_unavailable`, `database_unavailable`, `auth_unavailable` | Temporary provider/network/database failure.                               |
+
+### Embeddings and rate limiting
+
+- `lib/embeddings/gemini.ts` calls Gemini's `embedContent` REST API with
+  `gemini-embedding-001`, `taskType: RETRIEVAL_DOCUMENT`, and
+  `outputDimensionality: 768` to match the `fixes.embedding vector(768)` column.
+- The embedding text combines title, error, solution, and note. Long text is split
+  into chunks of about 6,000 characters with a 400-character overlap; chunk vectors
+  are averaged and normalized into one unit-length vector.
+- Retryable failures (`429`, `408`, `5xx`, network errors, invalid payloads) use
+  exponential backoff with jitter for up to 4 attempts, honoring `Retry-After`
+  (capped at 8 seconds). Non-retryable `4xx` errors fail immediately. If embedding
+  still fails, nothing is saved and the API returns `503 embedding_unavailable`.
+- `lib/rate-limit.ts` is a simple fixed-window in-memory limiter keyed by verified
+  user ID (60 requests/minute). It is per server instance and resets on restart.
+
+### Checking the Phase 3 flow locally
+
+1. Add `GEMINI_API_KEY` to `apps/web/.env.local` and start `npm run dev`.
+2. Build/reload the extension from the `frontend` branch (see its README for
+   `WXT_PUBLIC_API_BASE_URL=http://localhost:3000`).
+3. Sign in, save a fix, then confirm in **Supabase → Table Editor → fixes** that the
+   row exists and `embedding` is a 768-value vector.
+4. Sign in with the same Google account in another Chrome profile: the fix should
+   appear. Sign in with the other test account: it should not.
+
 ## Scripts
 
 | Command                | What it does                            |
@@ -203,9 +274,8 @@ it, so a successful sign-in shows **Token accepted** on the dashboard.
 
 - [Phase 1 — Extension skeleton](docs/phases/phase-1-extension-skeleton.md)
 - [Phase 2 — Database and login](docs/phases/phase-2-database-and-login.md)
+- [Phase 3 — Save and list API](docs/phases/phase-3-save-and-list-api.md)
 
 ## Next phase
 
-Phase 3 adds `POST/GET/PATCH/DELETE /api/fixes` with Zod validation and the same
-error format, Gemini embedding generation with retry/backoff, per-user rate
-limiting, and replaces the extension's local storage with cloud sync.
+Phase 4 adds meaning-based search on top of the saved fixes and their embeddings.
