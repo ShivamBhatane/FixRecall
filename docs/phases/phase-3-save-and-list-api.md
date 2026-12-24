@@ -36,6 +36,7 @@ Phase 3 moves saved fixes from Chrome's local storage into your private Supabase
 - All errors use `{ "error": { "code", "message", "details?" } }` and include `Cache-Control: no-store`.
 - Success responses use the camelCase `Fix` shape from `@fixrecall/shared`; the embedding vector is never returned.
 - `app/api/fixes/route.ts` and `app/api/fixes/[id]/route.ts` are thin wrappers around testable handlers in `lib/fixes/handlers.ts`.
+- `lib/api/cors.ts` allows `chrome-extension://<id>` origins on the fixes API: `OPTIONS` returns `204` with `Access-Control-Allow-Origin`, `Access-Control-Allow-Methods` (`GET, POST, PATCH, DELETE, OPTIONS`), `Access-Control-Allow-Headers` (`Authorization, Content-Type`), `Access-Control-Max-Age`, and private/local-network opt-in headers when requested. All responses, including errors, echo the allowed origin; web origins receive no CORS headers. `proxy.ts` skips `/api/*` so cookie-session middleware does not run on Bearer-token routes.
 
 #### 3. Supabase access with RLS (`apps/web/lib/fixes`, `lib/supabase/user-client.ts`)
 
@@ -68,7 +69,8 @@ Phase 3 moves saved fixes from Chrome's local storage into your private Supabase
 - `lib/fixes/map.test.ts`: row/DTO mapping and pgvector formatting.
 - `lib/fixes/service.test.ts`: list/create/update/delete rules, re-embed decisions, merged validation, and "no save on embedding failure".
 - `lib/fixes/handlers.test.ts`: status codes 200/201/204/400/401/404/429/500/503, error envelope shape, `Retry-After`, and auth skipping service work.
-- `app/api/fixes/**/route.test.ts`: unauthenticated route requests return 401.
+- `lib/api/cors.test.ts`: extension-origin preflight headers, private/local-network opt-ins, rejecting web/missing origins, CORS headers on errors, 204 bodies, and the unexpected-error envelope.
+- `app/api/fixes/**/route.test.ts`: `OPTIONS` preflight returns `204` with CORS headers, and unauthenticated GET/POST/PATCH/DELETE return `401` with CORS headers.
 
 ### Frontend branch (`frontend`)
 
@@ -88,9 +90,10 @@ Automated checks run locally on this machine:
 | ------------------------------- | ----------------------------------------------------------------------- |
 | `backend` branch: typecheck     | passed                                                                  |
 | `backend` branch: lint          | passed                                                                  |
-| `backend` branch: tests         | 80 passed (web 69 + shared 11)                                          |
+| `backend` branch: tests         | 89 passed (web 78 + shared 11)                                          |
 | `backend` branch: format check  | passed                                                                  |
 | `backend` branch: build         | Next.js production build succeeded (including `/api/fixes`)             |
+| Manual preflight check          | `OPTIONS /api/fixes` returned `204` with extension CORS headers         |
 | `frontend` branch: typecheck    | passed                                                                  |
 | `frontend` branch: lint         | passed                                                                  |
 | `frontend` branch: tests        | 48 passed (extension 37 + shared 11)                                    |
