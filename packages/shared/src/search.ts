@@ -9,7 +9,7 @@ export const searchResultSchema = z.object({
   sourceDomain: z.string(),
   sourceUrl: sourceUrlSchema,
   tags: z.array(tagSchema),
-  createdAt: z.iso.datetime(),
+  createdAt: z.iso.datetime({ offset: true }),
   score: z.number(),
 });
 

@@ -20,7 +20,8 @@ Phase 3 moves saved fixes from Chrome's local storage into your private Supabase
 
 - `src/fix.ts` adds `fixPatchSchema` for partial updates: omitted fields stay omitted, the payload must contain at least one field, and the same title/tag/URL/length rules as `fixDraftSchema` apply.
 - `src/api.ts` adds Zod schemas for the shared response shapes: `{ fix }`, `{ fixes }`, and `{ error: { code, message, details? } }`.
-- `src/schemas.test.ts` covers partial patches, invalid patches, success envelopes, and the error envelope.
+- `src/schemas.test.ts` covers partial patches, invalid patches, success envelopes, the error envelope, and Postgres `timestamptz` offsets.
+- `createdAt`/`updatedAt` and search-result timestamps use `z.iso.datetime({ offset: true })` because Supabase/PostgREST serializes `timestamptz` values with a `+00:00` offset instead of `Z`.
 
 #### 2. Fixes API routes (`apps/web`)
 
@@ -80,7 +81,7 @@ Phase 3 moves saved fixes from Chrome's local storage into your private Supabase
 - Local storage is now used only for pending right-click captures; old local-only fixes remain untouched and hidden.
 - `wxt.config.ts` grants host access to the local backend (`http://localhost:3000/*`).
 - Shared `fixPatchSchema` and API envelope schemas match the backend branch.
-- `lib/api.test.ts` covers bearer auth, 401 refresh-and-retry, expired sessions, draft validation, error envelopes, network failures, invalid payloads, and base-URL configuration. `lib/storage.test.ts` now covers only pending captures and confirms legacy local fixes are left untouched.
+- `lib/api.test.ts` covers bearer auth, 401 refresh-and-retry, expired sessions, draft validation, error envelopes, network failures, invalid payloads, Postgres `+00:00` timestamp responses, and base-URL configuration. `lib/storage.test.ts` now covers only pending captures and confirms legacy local fixes are left untouched.
 
 ## Verification
 
@@ -90,13 +91,13 @@ Automated checks run locally on this machine:
 | ------------------------------- | ----------------------------------------------------------------------- |
 | `backend` branch: typecheck     | passed                                                                  |
 | `backend` branch: lint          | passed                                                                  |
-| `backend` branch: tests         | 89 passed (web 78 + shared 11)                                          |
+| `backend` branch: tests         | 91 passed (web 78 + shared 13)                                          |
 | `backend` branch: format check  | passed                                                                  |
 | `backend` branch: build         | Next.js production build succeeded (including `/api/fixes`)             |
 | Manual preflight check          | `OPTIONS /api/fixes` returned `204` with extension CORS headers         |
 | `frontend` branch: typecheck    | passed                                                                  |
 | `frontend` branch: lint         | passed                                                                  |
-| `frontend` branch: tests        | 48 passed (extension 37 + shared 11)                                    |
+| `frontend` branch: tests        | 51 passed (extension 38 + shared 13)                                    |
 | `frontend` branch: format check | passed                                                                  |
 | `frontend` branch: build        | `.output/chrome-mv3` built; manifest includes `http://localhost:3000/*` |
 
