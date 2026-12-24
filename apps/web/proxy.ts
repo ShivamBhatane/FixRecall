@@ -7,7 +7,9 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
+  // API routes authenticate with Bearer tokens and handle their own CORS, so
+  // they should not run the dashboard cookie-session refresh middleware.
   matcher: [
-    '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)',
+    '/((?!api/|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)',
   ],
 };

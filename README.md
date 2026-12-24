@@ -32,6 +32,8 @@ A Chrome extension that remembers the fixes you find and helps you find them aga
 │       ├── lib/
 │       │   ├── api-auth.ts               # verifies Bearer tokens in API routes
 │       │   ├── api/errors.ts             # shared API error envelope helpers
+│       │   ├── api/cors.ts               # extension CORS headers + preflight
+│       │   ├── api/route.ts              # CORS-safe API route wrapper
 │       │   ├── auth/{errors,redirect}.ts # callback error + safe redirect helpers
 │       │   ├── embeddings/               # Gemini client, chunking, retries
 │       │   ├── fixes/                    # handlers, service, repository, mapping
@@ -220,6 +222,16 @@ every read and write. No `service_role` key is used.
 `solutionText`, `note`, `sourceUrl`, `sourceDomain`, and `tags`. `PATCH` accepts any
 non-empty subset. Responses use the camelCase `Fix` shape from `@fixrecall/shared`
 and never include the embedding vector.
+
+Cross-origin requests from Chrome extension pages (`chrome-extension://<id>` origins) are
+allowed on the fixes API so the side panel can call `http://localhost:3000` directly:
+`OPTIONS` preflight requests return `204` with `Access-Control-Allow-Origin`,
+`Access-Control-Allow-Methods`, `Access-Control-Allow-Headers`, and
+`Access-Control-Max-Age`, and all route responses (including errors) echo the allowed
+origin. Only `chrome-extension://` origins are allowed — web origins get no CORS
+headers — and authentication still requires the Bearer token. The implementation lives
+in `lib/api/cors.ts`, and `proxy.ts` skips `/api/*` so the dashboard cookie-session
+middleware does not interfere with token-authenticated API calls.
 
 Failures always use the same envelope, `{ "error": { "code", "message", "details?" } }`:
 
