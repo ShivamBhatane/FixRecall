@@ -78,23 +78,24 @@ Phase 3 moves saved fixes from Chrome's local storage into your private Supabase
 - Local storage is now used only for pending right-click captures; old local-only fixes remain untouched and hidden.
 - `wxt.config.ts` grants host access to the local backend (`http://localhost:3000/*`).
 - Shared `fixPatchSchema` and API envelope schemas match the backend branch.
+- `lib/api.test.ts` covers bearer auth, 401 refresh-and-retry, expired sessions, draft validation, error envelopes, network failures, invalid payloads, and base-URL configuration. `lib/storage.test.ts` now covers only pending captures and confirms legacy local fixes are left untouched.
 
 ## Verification
 
 Automated checks run locally on this machine:
 
-| Check                           | Result                                                      |
-| ------------------------------- | ----------------------------------------------------------- |
-| `backend` branch: typecheck     | passed                                                      |
-| `backend` branch: lint          | passed                                                      |
-| `backend` branch: tests         | 80 passed (web 69 + shared 11)                              |
-| `backend` branch: format check  | passed                                                      |
-| `backend` branch: build         | Next.js production build succeeded (including `/api/fixes`) |
-| `frontend` branch: typecheck    | pending                                                     |
-| `frontend` branch: lint         | pending                                                     |
-| `frontend` branch: tests        | pending                                                     |
-| `frontend` branch: format check | pending                                                     |
-| `frontend` branch: build        | pending                                                     |
+| Check                           | Result                                                                  |
+| ------------------------------- | ----------------------------------------------------------------------- |
+| `backend` branch: typecheck     | passed                                                                  |
+| `backend` branch: lint          | passed                                                                  |
+| `backend` branch: tests         | 80 passed (web 69 + shared 11)                                          |
+| `backend` branch: format check  | passed                                                                  |
+| `backend` branch: build         | Next.js production build succeeded (including `/api/fixes`)             |
+| `frontend` branch: typecheck    | passed                                                                  |
+| `frontend` branch: lint         | passed                                                                  |
+| `frontend` branch: tests        | 48 passed (extension 37 + shared 11)                                    |
+| `frontend` branch: format check | passed                                                                  |
+| `frontend` branch: build        | `.output/chrome-mv3` built; manifest includes `http://localhost:3000/*` |
 
 ### What still needs your Gemini key and manual check
 

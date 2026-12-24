@@ -12,6 +12,7 @@ export default tseslint.config(
       '**/out/**',
       '**/.output/**',
       '**/.wxt/**',
+      '**/.next/**',
       '**/coverage/**',
       '**/next-env.d.ts',
       'eslint.config.js',
