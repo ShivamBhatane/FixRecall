@@ -2,11 +2,13 @@
 
 A Chrome extension that remembers the fixes you find and helps you find them again by meaning.
 
-> **Current status: Phase 3 API complete (save and list API).**  
-> This `backend` branch contains the fixes CRUD API, Gemini embedding generation
-> with retry/backoff, per-user rate limiting, the shared API schemas, and their
-> tests. The extension cloud-sync side panel lives on the `frontend` branch. Old
-> fixes saved locally in Chrome before Phase 3 are intentionally left untouched.
+> **Current status: Phase 5 complete (dashboard, click tracking, search evaluation).**  
+> The `backend` branch contains the fixes CRUD API, meaning-based search with
+> click logging, JSON export and account deletion endpoints, the fix-manager
+> dashboard (`/dashboard`), the settings page (`/settings`), and the search
+> evaluation script (`scripts/evaluate-search.mjs`). The extension side panel
+> lives on the `frontend` branch. Old fixes saved locally in Chrome before
+> Phase 3 are intentionally left untouched.
 
 ## What lives on this branch
 
@@ -16,43 +18,63 @@ A Chrome extension that remembers the fixes you find and helps you find them aga
 │   └── web/                              # Next.js 16 dashboard + API (App Router)
 │       ├── app/
 │       │   ├── page.tsx                  # redirects to /dashboard
-│       │   ├── login/page.tsx            # Google sign-in page
+│       │   ├── login/page.tsx            # Google sign-in page (+ account-deleted notice)
 │       │   ├── auth/callback/route.ts    # exchanges the OAuth code for a session
-│       │   ├── dashboard/page.tsx        # signed-in account page
+│       │   ├── dashboard/page.tsx        # fix manager: filters, edit, delete
+│       │   ├── settings/page.tsx         # JSON export + delete account
 │       │   └── api/
 │       │       ├── me/route.ts           # example protected route
-│       │       └── fixes/
-│       │           ├── route.ts          # GET/POST saved fixes
-│       │           └── [id]/route.ts     # PATCH/DELETE one fix
+│       │       ├── export/route.ts       # GET all fixes as a JSON download
+│       │       ├── account/route.ts      # DELETE the signed-in account
+│       │       ├── fixes/
+│       │       │   ├── route.ts          # GET/POST saved fixes
+│       │       │   └── [id]/route.ts     # PATCH/DELETE one fix
+│       │       └── search/
+│       │           ├── route.ts          # POST keyword/vector/hybrid search
+│       │           └── click/route.ts    # POST record a result click
 │       ├── components/
+│       │   ├── AppHeader.tsx             # shared Dashboard/Settings header
+│       │   ├── AccountCard.tsx           # signed-in email + sign out
+│       │   ├── FixManager.tsx            # fix list, tag/domain filters
+│       │   ├── FixCard.tsx               # one fix, delete confirmation
+│       │   ├── FixEditForm.tsx           # inline edit form
+│       │   ├── SettingsPanel.tsx         # JSON export + delete account
 │       │   ├── LoginPanel.tsx            # Continue with Google button + errors
-│       │   ├── ApiCheckCard.tsx          # calls /api/me with the access token
 │       │   ├── SignOutButton.tsx
 │       │   └── Icons.tsx
 │       ├── lib/
 │       │   ├── api-auth.ts               # verifies Bearer tokens in API routes
+│       │   ├── account/                  # export + delete-account logic
 │       │   ├── api/errors.ts             # shared API error envelope helpers
 │       │   ├── api/cors.ts               # extension CORS headers + preflight
 │       │   ├── api/route.ts              # CORS-safe API route wrapper
 │       │   ├── auth/{errors,redirect}.ts # callback error + safe redirect helpers
+│       │   ├── dashboard/client-api.ts   # browser fetch client with bearer token
 │       │   ├── embeddings/               # Gemini client, chunking, retries
-│       │   ├── fixes/                    # handlers, service, repository, mapping
+│       │   ├── fixes/                    # handlers, service, repository, filter, mapping
+│       │   ├── search/                   # handlers, service, repository, ranking, snippets
 │       │   ├── rate-limit.ts             # simple per-user in-memory limiter
 │       │   └── supabase/{config,client,server,proxy,user-client}.ts
 │       ├── proxy.ts                      # refreshes Supabase session cookies
 │       └── .env.example
 ├── packages/
 │   └── shared/                           # shared Zod schemas + API envelopes
+├── scripts/
+│   ├── evaluate-search.mjs               # Top-1/Top-3 evaluation for 3 search modes
+│   └── search-eval-fixtures.json         # 30 fixture fixes + 30 queries
 ├── supabase/
 │   ├── migrations/
 │   │   ├── 20261221000000_create_core_tables.sql
-│   │   └── 20261221000100_enable_rls.sql
+│   │   ├── 20261221000100_enable_rls.sql
+│   │   └── 20261225000000_search_functions.sql
 │   └── tests/
 │       └── rls_isolation.sql             # proves account A cannot read account B
 ├── docs/phases/
 │   ├── phase-1-extension-skeleton.md
 │   ├── phase-2-database-and-login.md
-│   └── phase-3-save-and-list-api.md
+│   ├── phase-3-save-and-list-api.md
+│   ├── phase-4-search.md
+│   └── phase-5-dashboard-and-evaluation.md
 ├── eslint.config.js
 ├── tsconfig.base.json
 └── package.json
@@ -141,6 +163,18 @@ environment settings), never in the extension, never in git, and never in chat.
 Restart `npm run dev` after changing it. An optional `GEMINI_EMBEDDING_MODEL`
 overrides the default `gemini-embedding-001`.
 
+Two optional variables unlock Phase 5 features (see [PHASE_5.md](PHASE_5.md)):
+
+```dotenv
+# Server-only secret key (Supabase Dashboard -> Project Settings -> API Keys)
+# used ONLY by DELETE /api/account. Never prefix it with NEXT_PUBLIC_.
+SUPABASE_SECRET_KEY=your-supabase-secret-key
+
+# Dedicated email/password Supabase user for scripts/evaluate-search.mjs.
+EVAL_EMAIL=eval@example.com
+EVAL_PASSWORD=your-eval-user-password
+```
+
 Use only the **public** publishable (or legacy anon) key for the Supabase variables
 here. Never put a `service_role` / secret key in a `NEXT_PUBLIC_*` variable. Do not
 commit `.env.local` — it is ignored by git.
@@ -152,6 +186,12 @@ npm run dev
 Open <http://localhost:3000>. You will be redirected to `/login`, where
 **Continue with Google** starts the Supabase OAuth flow and returns to
 `/auth/callback`, then to `/dashboard`.
+
+`/dashboard` is the fix manager: every saved fix is listed newest-first, with
+tag and domain filters, inline editing, and delete confirmation. `/settings`
+downloads all fixes as `fixrecall-export-YYYY-MM-DD.json` and deletes the account
+after typing `DELETE` (requires `SUPABASE_SECRET_KEY`; without it the rest of the
+dashboard still works and deletion shows a clear "not configured" message).
 
 ### 4. Create two test accounts and prove isolation
 
@@ -204,9 +244,9 @@ export async function GET(request: Request) {
 - Failures use one consistent JSON shape:
   `{ "error": { "code": "...", "message": "..." } }` with status 401/500/503.
 
-`GET /api/me` is a working protected route. The dashboard's **Protected route
-check** card fetches the browser session's access token and calls `/api/me` with
-it, so a successful sign-in shows **Token accepted** on the dashboard.
+`GET /api/me` remains a working protected example route; `/api/fixes`,
+`/api/search`, `/api/export`, and `/api/account` follow the same
+`authenticateRequest` pattern.
 
 ## Fixes API (Phase 3)
 
@@ -289,11 +329,14 @@ Request body (`searchRequestSchema`):
 - `limit`: optional, 1–25, default 10.
 - `mode`: optional `hybrid` (default), `keyword`, or `vector` (for evaluation).
 
-Success: `200 { results: SearchResult[] }` where each result has `id`, `title`,
-`snippet`, `errorText`, `solutionText`, `sourceDomain`, `sourceUrl`, `tags`,
-`createdAt`, and `score`. Results are ordered by Reciprocal Rank Fusion
-(`1 / (60 + rank)`, summed across the keyword and vector lists), and snippets
-are built around the most query-relevant text with a bounded excerpt.
+Success: `200 { results: SearchResult[], searchId: string | null }` where each
+result has `id`, `title`, `snippet`, `errorText`, `solutionText`, `sourceDomain`,
+`sourceUrl`, `tags`, `createdAt`, and `score`. Results are ordered by Reciprocal
+Rank Fusion (`1 / (60 + rank)`, summed across the keyword and vector lists), and
+snippets are built around the most query-relevant text with a bounded excerpt.
+Each search also inserts a best-effort row into `search_events` and returns its
+id as `searchId` (`null` if logging failed, in which case results are still
+returned).
 
 How it works:
 
@@ -323,18 +366,81 @@ How it works:
    appears; search an exact error code and confirm it matches too.
 5. See [PHASE_4.md](PHASE_4.md) for the full verification checklist.
 
+## Dashboard, click tracking & evaluation API (Phase 5)
+
+### Click tracking
+
+`POST /api/search/click` accepts `{ "searchId": "<uuid>", "clickedId": "<uuid>" }`
+(the `searchClickRequestSchema`) with the same bearer auth, rate limiting, CORS,
+and error envelope as the other routes. It updates `search_events.clicked_id`
+only when the row belongs to the caller and `result_ids` contains `clickedId`.
+It returns `204` on success, `404 not_found` when no matching search row/result
+exists, and `400 validation_error` for invalid input. The extension calls it
+fire-and-forget after **Copy** or **Open source**, so tracking never blocks the
+UI and a failure is ignored. Look for rows in **Supabase → Table Editor →
+search_events**.
+
+### Export and account deletion
+
+| Method   | Route          | Success                            | What it does                                                                                   |
+| -------- | -------------- | ---------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `GET`    | `/api/export`  | `200 { exportedAt, fixes: Fix[] }` | Lists all of the caller's fixes (RLS enforced) with `Content-Disposition: attachment`.         |
+| `DELETE` | `/api/account` | `204` (empty body)                 | Deletes the caller's Supabase Auth user; `fixes` and `search_events` cascade via foreign keys. |
+
+- `/api/export` sets `Cache-Control: no-store`; errors are the shared envelope.
+- `/api/account` authenticates the bearer token first and takes the user ID only
+  from verified claims. It calls `supabase.auth.admin.deleteUser(userId)` through
+  a server-only admin client using `SUPABASE_SECRET_KEY` (never `NEXT_PUBLIC_`).
+  Missing config returns `500 server_not_configured`; an Admin API failure returns
+  `503 account_deletion_failed`. This is the only route that uses a secret key;
+  every other route stays scoped to the caller's token.
+- After deletion the Settings UI signs out locally and lands on `/login?deleted=1`,
+  where a confirmation notice is shown.
+
+### Search evaluation
+
+`scripts/evaluate-search.mjs` measures search quality against
+`scripts/search-eval-fixtures.json` (30 realistic fixes and 30 realistic queries,
+each mapped to the fix it should find):
+
+```bash
+node scripts/evaluate-search.mjs --seed          # create missing fixture fixes, then evaluate
+node scripts/evaluate-search.mjs --seed --cleanup # also delete fixtures created by this run
+node scripts/evaluate-search.mjs --help
+```
+
+- Signs in with `EVAL_EMAIL` / `EVAL_PASSWORD` against Supabase's password grant
+  (`NEXT_PUBLIC_SUPABASE_URL` + `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`), or uses
+  `EVAL_ACCESS_TOKEN` directly. Variables can live in the shell or in
+  `apps/web/.env.local`. Create the eval user in **Supabase → Authentication →
+  Users → Add user** with **Auto Confirm User** enabled (Google-only accounts
+  cannot do a password grant; a dedicated user keeps fixtures out of your main
+  account).
+- Matches existing fixture fixes in the eval account by exact title; `--seed`
+  creates the missing ones through `POST /api/fixes` (each calls Gemini for an
+  embedding). `--cleanup` removes only fixes created in that run.
+- Runs every query in `keyword`, `vector`, and `hybrid` modes with `limit: 10`,
+  retries automatically after `429` using `Retry-After` (the limiter allows 60
+  requests/minute per user), and prints Top-1 / Top-3 accuracy per mode.
+- Exits `0` with `PASS` only when **hybrid beats keyword-only or vector-only** on
+  Top-1 or Top-3 accuracy; otherwise prints `FAIL` and the hybrid misses and exits `1`.
+- `FIXRECALL_API_URL` overrides the default `http://localhost:3000`.
+
+See [PHASE_5.md](PHASE_5.md) for the full walkthrough and acceptance checklist.
+
 ## Scripts
 
-| Command                | What it does                            |
-| ---------------------- | --------------------------------------- |
-| `npm run dev`          | Start the dashboard at `localhost:3000` |
-| `npm run build`        | Production build of the dashboard       |
-| `npm run start`        | Serve the production build              |
-| `npm run typecheck`    | Run strict TypeScript checks            |
-| `npm run lint`         | Run ESLint                              |
-| `npm run format`       | Format files with Prettier              |
-| `npm run format:check` | Check formatting                        |
-| `npm run test`         | Run Vitest unit tests                   |
+| Command                                   | What it does                                            |
+| ----------------------------------------- | ------------------------------------------------------- |
+| `npm run dev`                             | Start the dashboard at `localhost:3000`                 |
+| `npm run build`                           | Production build of the dashboard                       |
+| `npm run start`                           | Serve the production build                              |
+| `npm run typecheck`                       | Run strict TypeScript checks                            |
+| `npm run lint`                            | Run ESLint                                              |
+| `npm run format`                          | Format files with Prettier                              |
+| `npm run format:check`                    | Check formatting                                        |
+| `npm run test`                            | Run Vitest unit tests                                   |
+| `node scripts/evaluate-search.mjs --seed` | Seed fixtures and evaluate keyword/vector/hybrid search |
 
 ## Phase write-ups
 
@@ -342,8 +448,10 @@ How it works:
 - [Phase 2 — Database and login](docs/phases/phase-2-database-and-login.md)
 - [Phase 3 — Save and list API](docs/phases/phase-3-save-and-list-api.md)
 - [Phase 4 — Meaning-based search](docs/phases/phase-4-search.md)
+- [Phase 5 — Dashboard and evaluation](docs/phases/phase-5-dashboard-and-evaluation.md)
 
 ## Next phase
 
-Phase 5 adds the dashboard list with filters by tag and domain, edit and delete,
-settings with JSON export and delete-account, and evaluation tooling.
+Phase 6 focuses on quality and polish: broader automated tests, Playwright
+dashboard tests, a GitHub Actions CI pipeline, a scheduled workflow to keep the
+Supabase project awake, and UI/accessibility cleanup including dark mode.

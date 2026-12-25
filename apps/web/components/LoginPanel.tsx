@@ -2,17 +2,23 @@
 
 import { useState } from 'react';
 
-import { AlertCircleIcon, GoogleIcon } from '@/components/Icons';
+import { AlertCircleIcon, CheckCircleIcon, GoogleIcon } from '@/components/Icons';
 import { describeSignInError } from '@/lib/auth/errors';
 import { createClient } from '@/lib/supabase/client';
 
 interface LoginPanelProps {
   configured: boolean;
   initialError: string | null;
+  initialNotice?: string | null;
   nextPath: string;
 }
 
-export function LoginPanel({ configured, initialError, nextPath }: LoginPanelProps) {
+export function LoginPanel({
+  configured,
+  initialError,
+  initialNotice = null,
+  nextPath,
+}: LoginPanelProps) {
   const [error, setError] = useState<string | null>(initialError);
   const [pending, setPending] = useState(false);
 
@@ -87,6 +93,16 @@ export function LoginPanel({ configured, initialError, nextPath }: LoginPanelPro
             </code>
             , then restart the dashboard.
           </p>
+        </div>
+      ) : null}
+
+      {initialNotice ? (
+        <div
+          role="status"
+          className="mt-5 flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-3 text-xs leading-relaxed text-emerald-800"
+        >
+          <CheckCircleIcon className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>{initialNotice}</span>
         </div>
       ) : null}
 

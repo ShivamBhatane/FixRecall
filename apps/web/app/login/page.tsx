@@ -12,6 +12,7 @@ interface LoginPageProps {
   searchParams: Promise<{
     error?: string | string[];
     next?: string | string[];
+    deleted?: string | string[];
   }>;
 }
 
@@ -24,6 +25,10 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   const configured = isSupabaseConfigured();
   const nextPath = getSafeRedirectPath(first(params.next), '/dashboard');
   const errorCode = first(params.error);
+  const notice =
+    first(params.deleted) === '1'
+      ? 'Your FixRecall account and saved data were deleted. Sign in again any time to start fresh.'
+      : null;
 
   if (configured) {
     const supabase = await createClient();
@@ -77,7 +82,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
             />
             <div className="relative">
               <span className="inline-flex items-center rounded-full bg-white/15 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider ring-1 ring-white/25">
-                Phase 2 · Account login
+                FixRecall account
               </span>
               <h2 className="mt-5 text-3xl font-bold leading-tight tracking-tight">
                 Remember every fix.
@@ -131,14 +136,13 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
             <LoginPanel
               configured={configured}
               initialError={describeLoginError(errorCode)}
+              initialNotice={notice}
               nextPath={nextPath}
             />
           </div>
         </div>
 
-        <p className="mt-6 text-center text-xs text-slate-400">
-          FixRecall dashboard · Phase 2 authentication
-        </p>
+        <p className="mt-6 text-center text-xs text-slate-400">FixRecall dashboard</p>
       </div>
     </main>
   );

@@ -38,6 +38,8 @@ function setup(
   const repository: SearchRepository = {
     keywordSearch: vi.fn(async () => keywordFixes),
     vectorSearch: vi.fn(async () => vectorFixes),
+    recordSearch: vi.fn(async () => '00000000-0000-4000-8000-000000000099'),
+    recordClick: vi.fn(async () => true),
   };
   const embedQuery = vi.fn(options.embedQuery ?? (async () => new Array(768).fill(0.1)));
   const service = createSearchService(repository, { embedQuery });
@@ -54,7 +56,7 @@ describe('createSearchService', () => {
       vectorFixes: [b, c],
     });
 
-    const results = await service.search('user-a', request());
+    const { results } = await service.search('user-a', request());
 
     expect(results.map((result) => result.id)).toEqual([b.id, a.id, c.id]);
     expect(embedQuery).toHaveBeenCalledWith('cors error');
@@ -71,11 +73,59 @@ describe('createSearchService', () => {
     });
   });
 
+  it('records the search event with the returned result ids', async () => {
+    const a = makeFix(1);
+    const b = makeFix(2);
+    const { service, repository } = setup({ keywordFixes: [a, b] });
+
+    const response = await service.search('user-a', request({ mode: 'keyword' }));
+
+    expect(response.searchId).toBe('00000000-0000-4000-8000-000000000099');
+    expect(repository.recordSearch).toHaveBeenCalledWith('user-a', 'cors error', [a.id, b.id]);
+  });
+
+  it('still returns results when the search event cannot be logged', async () => {
+    const a = makeFix(1);
+    const warning = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const { service, repository } = setup({ keywordFixes: [a] });
+    vi.mocked(repository.recordSearch).mockRejectedValueOnce(new Error('analytics down'));
+
+    const response = await service.search('user-a', request({ mode: 'keyword' }));
+
+    expect(response.results.map((result) => result.id)).toEqual([a.id]);
+    expect(response.searchId).toBeNull();
+    expect(warning).toHaveBeenCalledTimes(1);
+    warning.mockRestore();
+  });
+
+  it('records clicks and reports whether the event was updated', async () => {
+    const { service, repository } = setup();
+    const clickedId = '00000000-0000-4000-8000-000000000001';
+
+    const recorded = await service.recordClick(
+      'user-a',
+      '00000000-0000-4000-8000-000000000099',
+      clickedId,
+    );
+
+    expect(recorded).toBe(true);
+    expect(repository.recordClick).toHaveBeenCalledWith(
+      'user-a',
+      '00000000-0000-4000-8000-000000000099',
+      clickedId,
+    );
+
+    vi.mocked(repository.recordClick).mockResolvedValueOnce(false);
+    await expect(
+      service.recordClick('user-a', '00000000-0000-4000-8000-000000000099', clickedId),
+    ).resolves.toBe(false);
+  });
+
   it('honours the requested limit and searches a wider candidate pool', async () => {
     const fixes = [1, 2, 3, 4].map((n) => makeFix(n));
     const { service, repository } = setup({ keywordFixes: fixes });
 
-    const results = await service.search('user-a', request({ limit: 2, mode: 'keyword' }));
+    const { results } = await service.search('user-a', request({ limit: 2, mode: 'keyword' }));
 
     expect(results).toHaveLength(2);
     expect(repository.keywordSearch).toHaveBeenCalledWith('user-a', 'cors error', 20);
@@ -91,7 +141,7 @@ describe('createSearchService', () => {
     const a = makeFix(1);
     const { service, repository, embedQuery } = setup({ keywordFixes: [a] });
 
-    const results = await service.search('user-a', request({ mode: 'keyword' }));
+    const { results } = await service.search('user-a', request({ mode: 'keyword' }));
 
     expect(results.map((result) => result.id)).toEqual([a.id]);
     expect(embedQuery).not.toHaveBeenCalled();
@@ -102,7 +152,7 @@ describe('createSearchService', () => {
     const a = makeFix(1);
     const { service, repository } = setup({ vectorFixes: [a] });
 
-    const results = await service.search('user-a', request({ mode: 'vector' }));
+    const { results } = await service.search('user-a', request({ mode: 'vector' }));
 
     expect(results.map((result) => result.id)).toEqual([a.id]);
     expect(repository.keywordSearch).not.toHaveBeenCalled();
@@ -119,7 +169,7 @@ describe('createSearchService', () => {
       },
     });
 
-    const results = await service.search('user-a', request());
+    const { results } = await service.search('user-a', request());
 
     expect(results.map((result) => result.id)).toEqual([a.id]);
     expect(repository.vectorSearch).not.toHaveBeenCalled();
@@ -137,7 +187,7 @@ describe('createSearchService', () => {
       },
     });
 
-    const results = await service.search('user-a', request());
+    const { results } = await service.search('user-a', request());
 
     expect(results.map((result) => result.id)).toEqual([a.id]);
     warning.mockRestore();

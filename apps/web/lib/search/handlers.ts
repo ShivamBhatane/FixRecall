@@ -1,4 +1,4 @@
-import { searchRequestSchema } from '@fixrecall/shared';
+import { searchClickRequestSchema, searchRequestSchema } from '@fixrecall/shared';
 
 import type { ApiAuthResult } from '@/lib/api-auth';
 import { apiError, jsonResponse, validationErrorResponse } from '@/lib/api/errors';
@@ -113,8 +113,42 @@ export function createSearchHandlers(deps: SearchHandlerDeps) {
 
       try {
         const service = deps.createService(auth.token);
-        const results = await service.search(auth.userId, parsed.data);
-        return jsonResponse({ results });
+        const response = await service.search(auth.userId, parsed.data);
+        return jsonResponse(response);
+      } catch (error) {
+        return handleSearchRouteError(error);
+      }
+    },
+
+    async click(request: Request): Promise<Response> {
+      const auth = await authorize(request, deps);
+      if (!auth.ok) return auth.response;
+
+      const body = await readJsonBody(request);
+      if (!body.ok) return body.response;
+
+      const parsed = searchClickRequestSchema.safeParse(body.value);
+      if (!parsed.success) {
+        return validationErrorResponse(
+          parsed.error.issues,
+          'Check the clicked search result and try again.',
+        );
+      }
+
+      try {
+        const service = deps.createService(auth.token);
+        const recorded = await service.recordClick(
+          auth.userId,
+          parsed.data.searchId,
+          parsed.data.clickedId,
+        );
+        if (!recorded) {
+          return apiError(404, 'not_found', 'Search result not found.');
+        }
+        return new Response(null, {
+          status: 204,
+          headers: { 'Cache-Control': 'no-store' },
+        });
       } catch (error) {
         return handleSearchRouteError(error);
       }

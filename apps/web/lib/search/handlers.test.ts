@@ -25,8 +25,10 @@ const result: SearchResult = {
 };
 
 function setup(overrides: Partial<SearchHandlerDeps> = {}) {
+  const searchId = '00000000-0000-4000-8000-000000000099';
   const service: SearchService = {
-    search: vi.fn(async () => [result]),
+    search: vi.fn(async () => ({ results: [result], searchId })),
+    recordClick: vi.fn(async () => true),
   };
   const createService = vi.fn(() => service);
   const authenticate = vi.fn(async (): Promise<ApiAuthResult> => ({
@@ -65,7 +67,10 @@ describe('search handlers', () => {
 
     expect(response.status).toBe(200);
     expect(response.headers.get('cache-control')).toBe('no-store');
-    await expect(response.json()).resolves.toEqual({ results: [result] });
+    await expect(response.json()).resolves.toEqual({
+      results: [result],
+      searchId: '00000000-0000-4000-8000-000000000099',
+    });
     expect(service.search).toHaveBeenCalledWith('user-a', {
       query: 'browser refuses API',
       limit: 10,
@@ -162,5 +167,78 @@ describe('search handlers', () => {
       await expect(response.json()).resolves.toMatchObject({ error: { code } });
       errorSpy.mockRestore();
     }
+  });
+});
+
+describe('search click handler', () => {
+  const searchId = '00000000-0000-4000-8000-000000000099';
+  const clickedId = '00000000-0000-4000-8000-000000000001';
+
+  function clickRequest(body: unknown, rawBody?: string): Request {
+    return new Request('http://localhost/api/search/click', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer token-a' },
+      body: rawBody ?? JSON.stringify(body),
+    });
+  }
+
+  it('records a click and returns 204 with no-store headers', async () => {
+    const { handlers, service } = setup();
+
+    const response = await handlers.click(clickRequest({ searchId, clickedId }));
+
+    expect(response.status).toBe(204);
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    expect(service.recordClick).toHaveBeenCalledWith('user-a', searchId, clickedId);
+  });
+
+  it('returns 404 when the search event or result is not found', async () => {
+    const { handlers, service } = setup();
+    vi.mocked(service.recordClick).mockResolvedValueOnce(false);
+
+    const response = await handlers.click(clickRequest({ searchId, clickedId }));
+
+    expect(response.status).toBe(404);
+    await expect(response.json()).resolves.toMatchObject({ error: { code: 'not_found' } });
+  });
+
+  it('rejects invalid JSON and invalid ids with the shared error shape', async () => {
+    const { handlers, service } = setup();
+
+    const malformed = await handlers.click(clickRequest({}, '{'));
+    const invalid = await handlers.click(clickRequest({ searchId: 'nope', clickedId }));
+
+    expect(malformed.status).toBe(400);
+    await expect(malformed.json()).resolves.toMatchObject({ error: { code: 'invalid_json' } });
+    expect(invalid.status).toBe(400);
+    await expect(invalid.json()).resolves.toMatchObject({ error: { code: 'validation_error' } });
+    expect(service.recordClick).not.toHaveBeenCalled();
+  });
+
+  it('returns 401 and skips the service when authentication fails', async () => {
+    const failedAuth = vi.fn(async (): Promise<ApiAuthResult> => ({
+      ok: false,
+      response: apiError(401, 'unauthorized', 'Missing token.'),
+    }));
+    const { handlers, service } = setup({ authenticate: failedAuth });
+
+    const response = await handlers.click(clickRequest({ searchId, clickedId }));
+
+    expect(response.status).toBe(401);
+    expect(service.recordClick).not.toHaveBeenCalled();
+  });
+
+  it('maps database errors while recording a click', async () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const { handlers, service } = setup();
+    vi.mocked(service.recordClick).mockRejectedValueOnce(new SearchRepositoryError('failed'));
+
+    const response = await handlers.click(clickRequest({ searchId, clickedId }));
+
+    expect(response.status).toBe(503);
+    await expect(response.json()).resolves.toMatchObject({
+      error: { code: 'database_unavailable' },
+    });
+    errorSpy.mockRestore();
   });
 });

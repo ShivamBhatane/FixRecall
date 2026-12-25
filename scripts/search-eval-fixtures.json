@@ -1,0 +1,453 @@
+{
+  "fixes": [
+    {
+      "key": "cors-localhost",
+      "draft": {
+        "title": "CORS blocked for localhost API calls",
+        "errorText": "Access to fetch at 'http://localhost:3000/api/fixes' from origin 'http://localhost:5173' has been blocked by CORS policy: Response to preflight request doesn't pass access control check: No 'Access-Control-Allow-Origin' header is present on the requested resource.",
+        "solutionText": "Handle the OPTIONS preflight in the API route and return Access-Control-Allow-Origin with the exact caller origin, plus Access-Control-Allow-Methods and Access-Control-Allow-Headers (Authorization, Content-Type). Only allow trusted origins such as chrome-extension://<id> or http://localhost:5173.",
+        "note": "Never use a wildcard origin together with credentials.",
+        "sourceUrl": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS",
+        "tags": ["cors", "http", "api"]
+      }
+    },
+    {
+      "key": "connection-refused-localhost",
+      "draft": {
+        "title": "ERR_CONNECTION_REFUSED on localhost",
+        "errorText": "Failed to load resource: net::ERR_CONNECTION_REFUSED (http://localhost:3000/api/fixes)",
+        "solutionText": "Make sure the dev server is actually running and listening on the port you are calling. Start it with npm run dev, check the terminal for a different port, and confirm the URL matches the server port. On Windows, also check that another process is not already using the port.",
+        "note": "Happened after restarting the terminal.",
+        "sourceUrl": "https://developer.chrome.com/docs/devtools/network/",
+        "tags": ["network", "localhost", "connection"]
+      }
+    },
+    {
+      "key": "google-oauth-redirect-uri-mismatch",
+      "draft": {
+        "title": "Google OAuth redirect_uri_mismatch",
+        "errorText": "Error 400: redirect_uri_mismatch - The redirect URI in the request did not match the one authorized for the OAuth client.",
+        "solutionText": "Add the exact callback URL to the Google OAuth client's Authorized redirect URIs. For Supabase the redirect URI is https://<project-ref>.supabase.co/auth/v1/callback. Also add the dashboard and extension callback URLs under Supabase Authentication -> URL Configuration -> Redirect URLs.",
+        "note": "Trailing slashes and http vs https both count as different URLs.",
+        "sourceUrl": "https://supabase.com/docs/guides/auth/social-login/auth-google",
+        "tags": ["oauth", "google", "auth", "supabase"]
+      }
+    },
+    {
+      "key": "supabase-rls-empty-results",
+      "draft": {
+        "title": "Supabase returns an empty array even though rows exist",
+        "errorText": "GET /rest/v1/fixes returns 200 OK with [] for a signed-in user, but the table has rows in the SQL editor.",
+        "solutionText": "Enable Row Level Security policies for the authenticated role and check the policy expression, for example using (select auth.uid()) = user_id. Make sure the request carries the user's access token rather than the anon key alone, and remember the SQL editor runs as postgres so it bypasses RLS.",
+        "note": "The service role bypasses RLS, so seeing rows there does not prove the policy works.",
+        "sourceUrl": "https://supabase.com/docs/guides/database/postgres/row-level-security",
+        "tags": ["supabase", "rls", "postgres", "auth"]
+      }
+    },
+    {
+      "key": "postgres-uuid-equals-text",
+      "draft": {
+        "title": "operator does not exist: uuid = text",
+        "errorText": "ERROR: operator does not exist: uuid = text HINT: No operator matches the given name and argument types.",
+        "solutionText": "Cast the text value explicitly to uuid, for example where id = p_id::uuid, or store the id as uuid end to end. If the column is uuid and the parameter comes from JSON as text, add ::uuid to the parameter.",
+        "note": "Common when calling Postgres functions with parameters typed as text.",
+        "sourceUrl": "https://www.postgresql.org/docs/current/datatype-uuid.html",
+        "tags": ["postgres", "sql", "uuid"]
+      }
+    },
+    {
+      "key": "pgvector-operator-search-path",
+      "draft": {
+        "title": "pgvector cosine operator missing with empty search_path",
+        "errorText": "ERROR: operator does not exist: extensions.vector(768) <=> extensions.vector(768) when the function uses set search_path = ''",
+        "solutionText": "Qualify the operator with its schema using operator(extensions.<=>) and cast the parameter to extensions.vector(768). Keep the function's set search_path = '' and qualify every table, function, and type such as public.fixes and pg_catalog.btrim.",
+        "note": "Supabase installs pgvector in the extensions schema.",
+        "sourceUrl": "https://supabase.com/docs/guides/database/extensions/pgvector",
+        "tags": ["pgvector", "postgres", "supabase", "search_path"]
+      }
+    },
+    {
+      "key": "nextjs-hydration-mismatch",
+      "draft": {
+        "title": "Hydration failed because the server HTML did not match the client",
+        "errorText": "Hydration failed because the initial UI does not match what was rendered on the server. There was an error while hydrating.",
+        "solutionText": "Avoid rendering values that differ between server and browser, such as new Date(), Math.random(), or window checks, during the first render. Format dates with a fixed locale and time zone, or move browser-only values into useEffect.",
+        "note": "React 19 reports the first mismatching text node.",
+        "sourceUrl": "https://react.dev/reference/react-dom/client/hydrateRoot",
+        "tags": ["nextjs", "react", "hydration"]
+      }
+    },
+    {
+      "key": "nextjs-cookies-server-component",
+      "draft": {
+        "title": "Cookies can only be modified in a Server Action or Route Handler",
+        "errorText": "Error: Cookies can only be modified in a Server Action or Route Handler. Read more: https://nextjs.org/docs/app/api-reference/functions/cookies",
+        "solutionText": "Do not call cookieStore.set() inside a Server Component's render. Set or refresh cookies in a Route Handler, Server Action, or proxy/middleware instead. In Server Components, reading cookies is fine, and the session refresh belongs in the proxy.",
+        "note": "Happens when creating a Supabase server client inside a page component.",
+        "sourceUrl": "https://nextjs.org/docs/app/api-reference/functions/cookies",
+        "tags": ["nextjs", "cookies", "supabase", "ssr"]
+      }
+    },
+    {
+      "key": "react-maximum-update-depth",
+      "draft": {
+        "title": "Maximum update depth exceeded",
+        "errorText": "Maximum update depth exceeded. This can happen when a component repeatedly calls setState inside componentWillUpdate or componentDidUpdate.",
+        "solutionText": "Check useEffect dependency arrays for values created on every render, such as objects, arrays, or inline functions. Move the object inside the effect, list stable primitives in the dependencies, or use a functional state update like setCount((count) => count + 1).",
+        "note": "Usually an effect that sets state it also depends on.",
+        "sourceUrl": "https://react.dev/reference/react/useEffect",
+        "tags": ["react", "hooks", "useeffect"]
+      }
+    },
+    {
+      "key": "typescript-implicit-any-index",
+      "draft": {
+        "title": "Element implicitly has an 'any' type because expression of type 'string' can't be used to index",
+        "errorText": "TS7053: Element implicitly has an 'any' type because expression of type 'string' can't be used to index type '{ ... }'. No index signature with a parameter of type 'string' was found.",
+        "solutionText": "Type the lookup object as Record<string, Value> or restrict the key to keyof typeof obj. For dynamic maps, use a Map<string, Value> and call map.get(key).",
+        "note": "Common with noImplicitAny enabled.",
+        "sourceUrl": "https://www.typescriptlang.org/tsconfig/#noImplicitAny",
+        "tags": ["typescript", "tsconfig", "types"]
+      }
+    },
+    {
+      "key": "vitest-import-outside-module",
+      "draft": {
+        "title": "Cannot use import statement outside a module in Vitest",
+        "errorText": "SyntaxError: Cannot use import statement outside a module when running a test file with Vitest or Jest.",
+        "solutionText": "Set type: module in package.json or name the config file vitest.config.mts. Make sure the test file is picked up by Vitest's include pattern and that tsconfig has moduleResolution Bundler for ESM imports.",
+        "note": "Vitest transforms TS automatically, so a plain node run of the test file produces the same error.",
+        "sourceUrl": "https://vitest.dev/guide/",
+        "tags": ["testing", "vitest", "esm"]
+      }
+    },
+    {
+      "key": "npm-workspace-module-not-found",
+      "draft": {
+        "title": "Module not found: Can't resolve workspace package @fixrecall/shared",
+        "errorText": "Module not found: Can't resolve '@fixrecall/shared' in apps/web",
+        "solutionText": "Add the workspace package to the app's dependencies as \"@fixrecall/shared\": \"*\", run npm install from the repository root, and make sure the shared package.json exports the built entry or TypeScript source. In a monorepo, npm workspaces symlink packages into the root node_modules.",
+        "note": "Restart the dev server after linking a new workspace package.",
+        "sourceUrl": "https://docs.npmjs.com/cli/v10/using-npm/workspaces",
+        "tags": ["npm", "monorepo", "workspaces"]
+      }
+    },
+    {
+      "key": "git-detached-head",
+      "draft": {
+        "title": "You are in 'detached HEAD' state",
+        "errorText": "You are in 'detached HEAD' state. You can look around, make experimental changes and commit them, and you can discard any commits you make in this state without impacting any branches by switching back to a branch.",
+        "solutionText": "If you already committed work in detached HEAD, create a branch from it with git switch -c my-branch. If you did not commit anything, just switch back with git switch main or git checkout main.",
+        "note": "Happens after checking out a tag or a specific commit hash.",
+        "sourceUrl": "https://git-scm.com/docs/git-switch",
+        "tags": ["git", "branch"]
+      }
+    },
+    {
+      "key": "git-push-rejected-non-fast-forward",
+      "draft": {
+        "title": "Git push rejected because the remote contains work you do not have locally",
+        "errorText": "! [rejected] main -> main (fetch first) error: failed to push some refs to 'origin' hint: Updates were rejected because the remote contains work that you do not have locally.",
+        "solutionText": "Fetch and integrate the remote changes first: git pull --rebase origin main, resolve any conflicts, then push again. Avoid git push --force on shared branches because it can overwrite teammates' commits.",
+        "note": "Common when a pull request was merged on GitHub.",
+        "sourceUrl": "https://git-scm.com/docs/git-pull",
+        "tags": ["git", "push", "rebase"]
+      }
+    },
+    {
+      "key": "docker-port-already-allocated",
+      "draft": {
+        "title": "Bind for 0.0.0.0:5432 failed: port is already allocated",
+        "errorText": "Error response from daemon: driver failed programming external connectivity ... Bind for 0.0.0.0:5432 failed: port is already allocated.",
+        "solutionText": "Stop the local Postgres service or another container using port 5432, or change the host port in docker-compose.yml such as \"5433:5432\" and connect to localhost:5433. Use docker ps to find the container holding the port.",
+        "note": "On Windows check the Services app for a local PostgreSQL service.",
+        "sourceUrl": "https://docs.docker.com/engine/network/",
+        "tags": ["docker", "postgres", "ports"]
+      }
+    },
+    {
+      "key": "windows-powershell-npm-script-disabled",
+      "draft": {
+        "title": "npm.ps1 cannot be loaded because running scripts is disabled",
+        "errorText": "npm : File C:\\Program Files\\nodejs\\npm.ps1 cannot be loaded because running scripts is disabled on this system. For more information, see about_Execution_Policies.",
+        "solutionText": "Run Set-ExecutionPolicy -Scope CurrentUser RemoteSigned in PowerShell, or invoke npm.cmd instead of npm in the current session. Newer shells need a restart to pick up the policy change.",
+        "note": "Windows PowerShell execution policy, not a Node or npm bug.",
+        "sourceUrl": "https://learn.microsoft.com/powershell/module/microsoft.powershell.security/set-executionpolicy",
+        "tags": ["windows", "powershell", "npm"]
+      }
+    },
+    {
+      "key": "tailwind-classes-not-applied",
+      "draft": {
+        "title": "Tailwind CSS classes have no effect",
+        "errorText": "Utility classes such as bg-indigo-600 and rounded-xl are present in the HTML but the page renders unstyled.",
+        "solutionText": "Import Tailwind in the global stylesheet with @import \"tailwindcss\"; for Tailwind CSS v4, make sure the stylesheet is imported in the root layout and the PostCSS plugin @tailwindcss/postcss is configured. Restart the dev server after changing the config.",
+        "note": "Tailwind v4 does not use the old @tailwind base/components/utilities directives.",
+        "sourceUrl": "https://tailwindcss.com/docs/installation",
+        "tags": ["tailwind", "css", "nextjs"]
+      }
+    },
+    {
+      "key": "gemini-embedding-rate-limited",
+      "draft": {
+        "title": "Gemini embedding API returns 429 RESOURCE_EXHAUSTED",
+        "errorText": "429 Too Many Requests: Resource has been exhausted (e.g. check quota).",
+        "solutionText": "Add exponential backoff with jitter for 429 and 5xx responses, debounce user requests, and cache embeddings you already generated. Check the Gemini API quota in Google AI Studio and avoid embedding identical text repeatedly.",
+        "note": "Embedding every keystroke burns the free-tier quota quickly.",
+        "sourceUrl": "https://ai.google.dev/gemini-api/docs/rate-limits",
+        "tags": ["gemini", "api", "rate-limit", "embeddings"]
+      }
+    },
+    {
+      "key": "fetch-failed-to-fetch",
+      "draft": {
+        "title": "TypeError: Failed to fetch",
+        "errorText": "TypeError: Failed to fetch when calling fetch('http://localhost:3000/api/search') from the browser.",
+        "solutionText": "Open the Network tab to see whether the request was blocked, cancelled, or never reached the server. Common causes are CORS preflight failures, the server not running, mixed content (https page calling http), or a wrong API URL. Fix the underlying network or CORS error and retry.",
+        "note": "Chrome deliberately hides the detailed cause behind 'Failed to fetch'.",
+        "sourceUrl": "https://developer.mozilla.org/en-US/docs/Web/API/Window/fetch",
+        "tags": ["fetch", "network", "cors"]
+      }
+    },
+    {
+      "key": "chrome-extension-manifest-invalid-json",
+      "draft": {
+        "title": "Could not load manifest: invalid JSON",
+        "errorText": "Failed to load extension from: ... Manifest file is missing or unreadable. Could not load manifest.",
+        "solutionText": "Validate the manifest.json or build output: JSON does not allow comments, trailing commas, or unquoted keys. Fix the syntax, rebuild the extension, and reload it from chrome://extensions. Check the exact error line Chrome reports.",
+        "note": "The built manifest under .output/chrome-mv3 is what Chrome loads.",
+        "sourceUrl": "https://developer.chrome.com/docs/extensions/reference/manifest",
+        "tags": ["chrome-extension", "manifest", "json"]
+      }
+    },
+    {
+      "key": "clipboard-write-not-allowed",
+      "draft": {
+        "title": "NotAllowedError: Failed to execute 'writeText' on 'Clipboard'",
+        "errorText": "NotAllowedError: Failed to execute 'writeText' on 'Clipboard': Write permission denied.",
+        "solutionText": "Call navigator.clipboard.writeText from a user gesture such as a button click, request the clipboardWrite permission in the extension manifest, and fall back to a temporary textarea with document.execCommand('copy') when the Clipboard API is unavailable.",
+        "note": "Chrome extension side panels can lose user activation after an await.",
+        "sourceUrl": "https://developer.mozilla.org/en-US/docs/Web/API/Clipboard/writeText",
+        "tags": ["clipboard", "chrome-extension", "permissions"]
+      }
+    },
+    {
+      "key": "supabase-provider-not-enabled",
+      "draft": {
+        "title": "Unsupported provider: provider is not enabled",
+        "errorText": "Unsupported provider: provider is not enabled when calling signInWithOAuth with provider 'google'.",
+        "solutionText": "Enable the Google provider in Supabase Dashboard -> Authentication -> Providers -> Google, then paste the Google OAuth client ID and secret. Confirm the redirect URL https://<project-ref>.supabase.co/auth/v1/callback is authorized in Google Cloud.",
+        "note": "The Supabase project must have the provider turned on before the dashboard can start OAuth.",
+        "sourceUrl": "https://supabase.com/docs/guides/auth/social-login/auth-google",
+        "tags": ["supabase", "oauth", "google", "auth"]
+      }
+    },
+    {
+      "key": "supabase-array-contains-filter",
+      "draft": {
+        "title": "Supabase filter on a text array returns no rows",
+        "errorText": "Using .eq('tags', ['cors']) returns no rows even though fixes have the cors tag.",
+        "solutionText": "Use .contains('tags', ['cors']) for array containment in the Supabase JS client, which maps to the Postgres @> operator. For a single value in SQL write tags @> array['cors']::text[]. Create a GIN index on tags for faster lookups.",
+        "note": "eq compares the whole array value, not whether it contains an element.",
+        "sourceUrl": "https://supabase.com/docs/reference/javascript/select",
+        "tags": ["supabase", "postgres", "arrays", "filtering"]
+      }
+    },
+    {
+      "key": "nextjs-dynamic-route-params-promise",
+      "draft": {
+        "title": "Route params should be awaited before using its properties",
+        "errorText": "Error: Route \"/api/fixes/[id]\" used `params.id`. `params` should be awaited before using its properties.",
+        "solutionText": "In Next.js 15 and 16 route handlers and pages, params is a Promise. Type the context as { params: Promise<{ id: string }> } and read const { id } = await context.params before validating it.",
+        "note": "Next.js 15 changed params and searchParams to async values.",
+        "sourceUrl": "https://nextjs.org/docs/app/api-reference/file-conventions/route",
+        "tags": ["nextjs", "app-router", "params"]
+      }
+    },
+    {
+      "key": "react-input-value-without-onchange",
+      "draft": {
+        "title": "You provided a value prop to a form field without an onChange handler",
+        "errorText": "Warning: You provided a `value` prop to a form field without an `onChange` handler. This will render a read-only field.",
+        "solutionText": "Add an onChange handler and state for editable inputs, or use defaultValue for an uncontrolled input, or add readOnly if the input should not be editable.",
+        "note": "React warns when value is set without a way to update it.",
+        "sourceUrl": "https://react.dev/reference/react-dom/components/input",
+        "tags": ["react", "forms", "controlled-input"]
+      }
+    },
+    {
+      "key": "nextjs-public-env-undefined",
+      "draft": {
+        "title": "NEXT_PUBLIC_ environment variable is undefined in the browser",
+        "errorText": "process.env.NEXT_PUBLIC_API_BASE_URL is undefined in client-side code.",
+        "solutionText": "Variables exposed to the browser must start with NEXT_PUBLIC_, live in .env.local at the app root, and end up in the code as static process.env.NEXT_PUBLIC_NAME references. Restart the Next.js dev server after editing env files.",
+        "note": "Non-public env variables are intentionally unavailable in the browser.",
+        "sourceUrl": "https://nextjs.org/docs/app/guides/environment-variables",
+        "tags": ["nextjs", "env", "config"]
+      }
+    },
+    {
+      "key": "cors-wildcard-with-credentials",
+      "draft": {
+        "title": "CORS wildcard origin is rejected when credentials are included",
+        "errorText": "The value of the 'Access-Control-Allow-Origin' header in the response must not be the wildcard '*' when the request's credentials mode is 'include'.",
+        "solutionText": "Echo the exact request Origin back in Access-Control-Allow-Origin, add Vary: Origin, and allow only trusted origins. If cookies are not required, omit credentials: 'include' instead of using the wildcard.",
+        "note": "Browsers block wildcard origin with credentials by design.",
+        "sourceUrl": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS/Errors/CORSAllowOriginNotMatchingOrigin",
+        "tags": ["cors", "cookies", "fetch", "http"]
+      }
+    },
+    {
+      "key": "postgres-security-definer-search-path",
+      "draft": {
+        "title": "Function has a role mutable search_path warning",
+        "errorText": "Supabase Database Advisor: Function public.my_function has a role mutable search_path.",
+        "solutionText": "Add set search_path = '' to the function definition and fully qualify every referenced table, type, and helper, for example public.fixes, pg_catalog.btrim, and extensions.vector. This prevents search_path hijacking in security definer functions.",
+        "note": "Supabase lints this for all functions, especially security definer ones.",
+        "sourceUrl": "https://supabase.com/docs/guides/database/database-linter?lint=0011_function_search_path_mutable",
+        "tags": ["postgres", "supabase", "security", "search_path"]
+      }
+    },
+    {
+      "key": "npm-erresolve-peer-deps",
+      "draft": {
+        "title": "npm ERR! ERESOLVE unable to resolve dependency tree",
+        "errorText": "npm error code ERESOLVE npm error ERESOLVE unable to resolve dependency tree while installing React 19 packages.",
+        "solutionText": "Find the conflicting peer dependency in the error output and update the package to a version that supports the new peer range. As a last resort use npm install --legacy-peer-deps, but prefer fixing versions so CI installs cleanly.",
+        "note": "Usually a library that still declares React 18 in peerDependencies.",
+        "sourceUrl": "https://docs.npmjs.com/cli/v10/commands/npm-install",
+        "tags": ["npm", "dependencies", "react"]
+      }
+    },
+    {
+      "key": "docker-windows-volume-mount",
+      "draft": {
+        "title": "Docker volume mount path not shared on Windows",
+        "errorText": "docker: Error response from daemon: Mounts denied: The path C:\\Users\\... is not shared from the host and is not known to Docker.",
+        "solutionText": "Open Docker Desktop -> Settings -> Resources -> File sharing and add the drive or folder, then apply and restart. Prefer running docker compose from the drive that contains the project and avoid mounting paths outside shared drives.",
+        "note": "Docker Desktop on Windows only shares configured drives.",
+        "sourceUrl": "https://docs.docker.com/desktop/settings-and-maintenance/settings/",
+        "tags": ["docker", "windows", "volumes"]
+      }
+    }
+  ],
+  "queries": [
+    { "query": "browser refuses my API call with login", "expectedKey": "cors-localhost" },
+    {
+      "query": "local dev server connection refused when calling the API",
+      "expectedKey": "connection-refused-localhost"
+    },
+    {
+      "query": "Google sign in fails with redirect_uri_mismatch",
+      "expectedKey": "google-oauth-redirect-uri-mismatch"
+    },
+    {
+      "query": "Supabase returns an empty array even though rows exist",
+      "expectedKey": "supabase-rls-empty-results"
+    },
+    {
+      "query": "Postgres cannot compare uuid column with text parameter",
+      "expectedKey": "postgres-uuid-equals-text"
+    },
+    {
+      "query": "pgvector <=> operator does not exist with empty search_path",
+      "expectedKey": "pgvector-operator-search-path"
+    },
+    {
+      "query": "hydration failed because server HTML did not match the client",
+      "expectedKey": "nextjs-hydration-mismatch"
+    },
+    {
+      "query": "Next.js error when setting cookies while rendering a server component",
+      "expectedKey": "nextjs-cookies-server-component"
+    },
+    {
+      "query": "Maximum update depth exceeded inside useEffect",
+      "expectedKey": "react-maximum-update-depth"
+    },
+    {
+      "query": "TS7053 element implicitly has an any type because string can't index the object",
+      "expectedKey": "typescript-implicit-any-index"
+    },
+    {
+      "query": "Cannot use import statement outside a module when running Vitest",
+      "expectedKey": "vitest-import-outside-module"
+    },
+    {
+      "query": "Next.js monorepo can't resolve @fixrecall/shared workspace package",
+      "expectedKey": "npm-workspace-module-not-found"
+    },
+    {
+      "query": "git says detached HEAD after checking out a commit",
+      "expectedKey": "git-detached-head"
+    },
+    {
+      "query": "git push rejected because remote has commits I don't have locally",
+      "expectedKey": "git-push-rejected-non-fast-forward"
+    },
+    {
+      "query": "Bind for 0.0.0.0:5432 failed port is already allocated",
+      "expectedKey": "docker-port-already-allocated"
+    },
+    {
+      "query": "npm.ps1 cannot be loaded because running scripts is disabled on Windows",
+      "expectedKey": "windows-powershell-npm-script-disabled"
+    },
+    {
+      "query": "Tailwind classes have no effect and the page looks unstyled",
+      "expectedKey": "tailwind-classes-not-applied"
+    },
+    {
+      "query": "Gemini embedding API returns 429 RESOURCE_EXHAUSTED",
+      "expectedKey": "gemini-embedding-rate-limited"
+    },
+    {
+      "query": "fetch throws TypeError Failed to fetch in the browser",
+      "expectedKey": "fetch-failed-to-fetch"
+    },
+    {
+      "query": "Chrome extension fails to load with invalid manifest JSON",
+      "expectedKey": "chrome-extension-manifest-invalid-json"
+    },
+    {
+      "query": "NotAllowedError failed to execute writeText on Clipboard",
+      "expectedKey": "clipboard-write-not-allowed"
+    },
+    {
+      "query": "Supabase OAuth says Unsupported provider provider is not enabled for Google",
+      "expectedKey": "supabase-provider-not-enabled"
+    },
+    {
+      "query": "Supabase filter tags equal array returns no rows how to match array contains value",
+      "expectedKey": "supabase-array-contains-filter"
+    },
+    {
+      "query": "Next.js route error params should be awaited before using its properties",
+      "expectedKey": "nextjs-dynamic-route-params-promise"
+    },
+    {
+      "query": "React warning value prop provided to form field without onChange handler",
+      "expectedKey": "react-input-value-without-onchange"
+    },
+    {
+      "query": "NEXT_PUBLIC environment variable is undefined in browser code",
+      "expectedKey": "nextjs-public-env-undefined"
+    },
+    {
+      "query": "Access-Control-Allow-Origin wildcard star is not allowed when credentials mode is include",
+      "expectedKey": "cors-wildcard-with-credentials"
+    },
+    {
+      "query": "Supabase advisor warns function has a role mutable search_path",
+      "expectedKey": "postgres-security-definer-search-path"
+    },
+    {
+      "query": "npm ERR! ERESOLVE unable to resolve dependency tree installing React 19",
+      "expectedKey": "npm-erresolve-peer-deps"
+    },
+    {
+      "query": "Docker Desktop mount denied path is not shared from host on Windows",
+      "expectedKey": "docker-windows-volume-mount"
+    }
+  ]
+}

@@ -90,6 +90,12 @@ export const searchResultSchema = z.object({
 
 export const searchResponseSchema = z.object({
   results: z.array(searchResultSchema),
+  searchId: z.uuid().nullable(),
+});
+
+export const searchClickRequestSchema = z.object({
+  searchId: z.uuid(),
+  clickedId: z.uuid(),
 });
 
 export type SearchMode = z.infer<typeof searchModeSchema>;
@@ -97,3 +103,4 @@ export type SearchRequestInput = z.input<typeof searchRequestSchema>;
 export type SearchRequest = z.output<typeof searchRequestSchema>;
 export type SearchResult = z.infer<typeof searchResultSchema>;
 export type SearchResponse = z.infer<typeof searchResponseSchema>;
+export type SearchClickRequest = z.infer<typeof searchClickRequestSchema>;

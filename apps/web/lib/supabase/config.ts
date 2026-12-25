@@ -12,6 +12,20 @@ export interface SupabaseConfig {
   publishableKey: string;
 }
 
+export class SupabaseAdminConfigError extends Error {
+  constructor() {
+    super(
+      'Account deletion is not configured. Add SUPABASE_SECRET_KEY to apps/web/.env.local (server-only; never prefix it with NEXT_PUBLIC_), then restart the dashboard.',
+    );
+    this.name = 'SupabaseAdminConfigError';
+  }
+}
+
+export interface SupabaseAdminConfig {
+  url: string;
+  secretKey: string;
+}
+
 export function isSupabaseConfigured(): boolean {
   return Boolean(
     process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() &&
@@ -28,4 +42,20 @@ export function getSupabaseConfig(): SupabaseConfig {
   }
 
   return { url, publishableKey };
+}
+
+/**
+ * Server-only admin credentials. SUPABASE_SECRET_KEY is a Supabase secret key
+ * (or legacy service_role key) and must only be used for operations the user
+ * cannot perform with their own token, such as deleting their auth account.
+ */
+export function getSupabaseAdminConfig(): SupabaseAdminConfig {
+  const { url } = getSupabaseConfig();
+  const secretKey = process.env.SUPABASE_SECRET_KEY?.trim();
+
+  if (!secretKey) {
+    throw new SupabaseAdminConfigError();
+  }
+
+  return { url, secretKey };
 }
