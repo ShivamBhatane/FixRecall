@@ -37,13 +37,13 @@ export function SignOutButton() {
           void handleSignOut();
         }}
         disabled={pending}
-        className="inline-flex items-center gap-2 rounded-xl border border-secondary bg-card px-3.5 py-2 text-sm font-medium text-dim shadow-sm transition hover:border-dim hover:bg-secondary hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-dim disabled:cursor-not-allowed disabled:opacity-60"
+        className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-600 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 disabled:cursor-not-allowed disabled:opacity-60"
       >
         <LogOutIcon className="h-4 w-4" />
         {pending ? 'Signing out…' : 'Sign out'}
       </button>
       {error ? (
-        <p role="alert" className="text-xs text-dim">
+        <p role="alert" className="text-xs text-rose-600">
           {error}
         </p>
       ) : null}

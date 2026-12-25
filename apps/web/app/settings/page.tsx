@@ -33,7 +33,7 @@ export default async function SettingsPage() {
         <AccountCard email={email} userId={userId} />
         <SettingsPanel />
 
-        <footer className="pb-4 text-center text-xs text-dim">
+        <footer className="pb-4 text-center text-xs text-slate-400">
           FixRecall settings — export your data or delete your account
         </footer>
       </main>

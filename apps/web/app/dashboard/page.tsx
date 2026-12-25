@@ -33,7 +33,7 @@ export default async function DashboardPage() {
         <AccountCard email={email} userId={userId} />
         <FixManager />
 
-        <footer className="pb-4 text-center text-xs text-dim">
+        <footer className="pb-4 text-center text-xs text-slate-400">
           FixRecall dashboard — manage the fixes saved from the extension
         </footer>
       </main>

@@ -1,12 +1,7 @@
 @import 'tailwindcss';
 
 :root {
-  color-scheme: dark;
-  --color-background: #131313;
-  --color-foreground: #fafafa;
-  --color-card: #292929;
-  --color-secondary: #424242;
-  --color-dim: #686868;
+  color-scheme: light;
 }
 
 body {
@@ -20,11 +15,9 @@ body {
     'Helvetica Neue',
     Arial,
     sans-serif;
-  background-color: #131313;
-  color: #fafafa;
 }
 
 ::selection {
-  background-color: #424242;
-  color: #fafafa;
+  background-color: rgb(199 210 254);
+  color: rgb(30 27 75);
 }
