@@ -32,7 +32,7 @@ function HighlightedText({ text, query }: { text: string; query: string }) {
           <mark
             // Segments are ordered and immutable for a given snippet.
             key={`${index}-${segment.text}`}
-            className="rounded bg-amber-200/70 px-0.5 text-slate-900"
+            className="rounded bg-secondary px-0.5 text-foreground"
           >
             {segment.text}
           </mark>
@@ -79,11 +79,11 @@ function openSource(url: string) {
 function SearchLoadingState() {
   return (
     <div
-      className="flex items-center justify-center gap-2.5 rounded-xl border border-slate-200 bg-white px-4 py-6 text-xs text-slate-500"
+      className="flex items-center justify-center gap-2.5 rounded-xl border border-secondary bg-card px-4 py-6 text-xs text-dim"
       role="status"
     >
       <span
-        className="h-4 w-4 animate-spin rounded-full border-2 border-indigo-200 border-t-indigo-600"
+        className="h-4 w-4 animate-spin rounded-full border-2 border-dim border-t-foreground"
         aria-hidden="true"
       />
       Searching your fixes...
@@ -95,17 +95,17 @@ function SearchErrorState({ message, onRetry }: { message: string; onRetry: () =
   return (
     <div
       role="alert"
-      className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-6 text-center"
+      className="rounded-2xl border border-secondary bg-secondary/40 px-4 py-6 text-center"
     >
-      <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-rose-100 text-rose-500">
+      <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-secondary text-foreground">
         <AlertCircleIcon className="h-5 w-5" />
       </div>
-      <h3 className="mt-3 text-sm font-semibold text-rose-800">Could not search your fixes</h3>
-      <p className="mx-auto mt-1 max-w-xs text-xs leading-relaxed text-rose-600">{message}</p>
+      <h3 className="mt-3 text-sm font-semibold text-foreground">Could not search your fixes</h3>
+      <p className="mx-auto mt-1 max-w-xs text-xs leading-relaxed text-dim/90">{message}</p>
       <button
         type="button"
         onClick={onRetry}
-        className="mt-3 inline-flex items-center justify-center rounded-lg bg-rose-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-rose-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 focus-visible:ring-offset-2"
+        className="mt-3 inline-flex items-center justify-center rounded-lg bg-secondary px-3.5 py-1.5 text-xs font-semibold text-foreground shadow-sm transition hover:bg-dim focus:outline-none focus-visible:ring-2 focus-visible:ring-dim focus-visible:ring-offset-2"
       >
         Retry
       </button>
@@ -115,12 +115,12 @@ function SearchErrorState({ message, onRetry }: { message: string; onRetry: () =
 
 function NoResultsState({ query }: { query: string }) {
   return (
-    <div className="rounded-2xl border border-dashed border-slate-300 bg-white/70 px-4 py-7 text-center">
-      <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-indigo-50 text-indigo-500">
+    <div className="rounded-2xl border border-dashed border-secondary bg-card/50 px-4 py-7 text-center">
+      <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-secondary text-foreground">
         <SearchIcon className="h-5 w-5" />
       </div>
-      <h3 className="mt-3 text-sm font-semibold text-slate-800">No matching fixes</h3>
-      <p className="mx-auto mt-1 max-w-xs text-xs leading-relaxed text-slate-500">
+      <h3 className="mt-3 text-sm font-semibold text-foreground">No matching fixes</h3>
+      <p className="mx-auto mt-1 max-w-xs text-xs leading-relaxed text-dim">
         Nothing matched &quot;{query}&quot;. Try different words, or search for an exact error code
         you saved.
       </p>
@@ -153,22 +153,22 @@ function ResultCard({
     <article
       id={`search-result-${index}`}
       aria-current={active ? 'true' : undefined}
-      className={`rounded-xl border bg-white p-3.5 shadow-sm transition ${
+      className={`rounded-xl border bg-card p-3.5 shadow-sm transition ${
         active
-          ? 'border-indigo-400 ring-2 ring-indigo-200'
-          : 'border-slate-200 hover:border-indigo-200 hover:shadow-md'
+          ? 'border-dim ring-1 ring-foreground'
+          : 'border-secondary hover:border-dim hover:shadow-md'
       }`}
     >
-      <h3 className="text-sm font-semibold leading-snug text-slate-900">{result.title}</h3>
+      <h3 className="text-sm font-semibold leading-snug text-foreground">{result.title}</h3>
 
-      <p className="mt-1 text-[11px] text-slate-500">
+      <p className="mt-1 text-[11px] text-dim">
         {result.sourceUrl ? domain || 'Source' : 'Manual entry'}
         {result.sourceUrl ? <span aria-hidden="true"> · </span> : null}
         <time dateTime={result.createdAt}>{formatSavedDate(result.createdAt)}</time>
       </p>
 
       {result.snippet ? (
-        <p className="mt-2.5 whitespace-pre-wrap break-words rounded-lg bg-slate-50 px-2.5 py-2 text-xs leading-relaxed text-slate-700">
+        <p className="mt-2.5 whitespace-pre-wrap break-words rounded-lg bg-secondary/30 px-2.5 py-2 text-xs leading-relaxed text-foreground">
           <HighlightedText text={result.snippet} query={query} />
         </p>
       ) : null}
@@ -178,7 +178,7 @@ function ResultCard({
           {result.tags.map((tag) => (
             <li
               key={tag}
-              className="rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-medium text-indigo-700"
+              className="rounded-full bg-secondary px-2 py-0.5 text-[10px] font-medium text-foreground ring-1 ring-dim/50"
             >
               #{tag}
             </li>
@@ -190,10 +190,10 @@ function ResultCard({
         <button
           type="button"
           onClick={() => onCopy(result)}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 transition hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-secondary bg-card px-2.5 py-1.5 text-[11px] font-semibold text-dim transition hover:bg-secondary hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-dim"
         >
           {copyLabel === 'Copied' ? (
-            <CheckCircleIcon className="h-3.5 w-3.5 text-emerald-600" />
+            <CheckCircleIcon className="h-3.5 w-3.5 text-foreground" />
           ) : (
             <CopyIcon className="h-3.5 w-3.5" />
           )}
@@ -216,13 +216,13 @@ function ResultCard({
               }
               onResultClick(result.id);
             }}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1.5 text-[11px] font-semibold text-indigo-700 transition hover:bg-indigo-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-secondary bg-card px-2.5 py-1.5 text-[11px] font-semibold text-dim transition hover:bg-secondary/50 hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-dim"
           >
             Open source
             <ExternalLinkIcon className="h-3.5 w-3.5" />
           </a>
         ) : (
-          <span className="text-[11px] text-slate-400">No source link</span>
+          <span className="text-[11px] text-dim">No source link</span>
         )}
       </div>
     </article>
@@ -323,21 +323,21 @@ export function SearchPanel({
   return (
     <section aria-label="Search your fixes" className="space-y-3" onKeyDown={handleKeyDown}>
       <div className="relative">
-        <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+        <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-dim" />
         <input
           type="search"
           value={query}
           onChange={(event) => onQueryChange(event.target.value)}
           placeholder="Search by meaning or exact error code"
           aria-label="Search saved fixes"
-          className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-9 text-sm text-slate-800 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
+          className="w-full rounded-xl border border-secondary bg-card py-2.5 pl-9 pr-9 text-sm text-foreground shadow-sm outline-none transition placeholder:text-dim/60 focus:border-dim focus:ring-2 focus:ring-dim/20"
         />
         {query ? (
           <button
             type="button"
             aria-label="Clear search"
             onClick={() => onQueryChange('')}
-            className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+            className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1 text-dim transition hover:bg-secondary hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-dim"
           >
             <XIcon className="h-4 w-4" />
           </button>
@@ -355,10 +355,10 @@ export function SearchPanel({
           <div className="space-y-2.5">
             <div className="flex items-end justify-between gap-2 px-0.5">
               <div>
-                <h2 className="text-sm font-semibold text-slate-900">Search results</h2>
-                <p className="text-xs text-slate-500">Ranked by meaning and exact words.</p>
+                <h2 className="text-sm font-semibold text-foreground">Search results</h2>
+                <p className="text-xs text-dim">Ranked by meaning and exact words.</p>
               </div>
-              <span className="rounded-full bg-slate-200/80 px-2 py-0.5 text-[11px] font-semibold text-slate-700">
+              <span className="rounded-full bg-secondary px-2 py-0.5 text-[11px] font-semibold text-foreground">
                 {results.length}
               </span>
             </div>
@@ -381,7 +381,7 @@ export function SearchPanel({
               ))}
             </ul>
 
-            <p className="px-0.5 text-center text-[10px] text-slate-400">
+            <p className="px-0.5 text-center text-[10px] text-dim">
               Arrow keys to move · Enter to open source · Esc to clear
             </p>
           </div>

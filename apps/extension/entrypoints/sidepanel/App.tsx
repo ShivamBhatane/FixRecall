@@ -351,21 +351,21 @@ export default function App() {
   const initial = email.slice(0, 1).toUpperCase();
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
-      <header className="relative overflow-hidden bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-600 px-4 pb-5 pt-4 text-white">
+    <div className="min-h-screen bg-background text-foreground">
+      <header className="relative overflow-hidden bg-background px-4 pb-5 pt-4 text-foreground">
         <div
-          className="pointer-events-none absolute -right-8 -top-10 h-28 w-28 rounded-full bg-white/15 blur-2xl"
+          className="pointer-events-none absolute -right-8 -top-10 h-28 w-28 rounded-full bg-dim/10 blur-2xl"
           aria-hidden="true"
         />
         <div className="relative flex items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/25 backdrop-blur">
-            <LogoIcon className="h-6 w-6" />
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-card ring-1 ring-dim">
+            <LogoIcon className="h-6 w-6 text-foreground" />
           </div>
           <div className="min-w-0">
-            <h1 className="text-lg font-bold tracking-tight">FixRecall</h1>
-            <p className="text-xs text-indigo-100">Remember every fix.</p>
+            <h1 className="text-lg font-bold tracking-tight text-foreground">FixRecall</h1>
+            <p className="text-xs text-dim">Remember every fix.</p>
           </div>
-          <span className="ml-auto shrink-0 rounded-full bg-white/15 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide ring-1 ring-white/20">
+          <span className="ml-auto shrink-0 rounded-full bg-secondary px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide ring-1 ring-dim text-foreground">
             {user ? 'Synced' : 'Sign in'}
           </span>
         </div>
@@ -374,10 +374,10 @@ export default function App() {
       {authLoading ? (
         <main className="flex flex-col items-center justify-center gap-3 px-4 py-16 text-center">
           <div
-            className="h-6 w-6 animate-spin rounded-full border-2 border-indigo-200 border-t-indigo-600"
+            className="h-6 w-6 animate-spin rounded-full border-2 border-dim border-t-foreground"
             aria-hidden="true"
           />
-          <p className="text-xs text-slate-500">Checking your session…</p>
+          <p className="text-xs text-dim">Checking your session…</p>
         </main>
       ) : !user ? (
         <LoginScreen
@@ -392,22 +392,22 @@ export default function App() {
           {authError ? (
             <div
               role="alert"
-              className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs text-rose-700"
+              className="rounded-xl border border-secondary bg-secondary/40 px-3 py-2.5 text-xs text-foreground"
             >
               {authError}
             </div>
           ) : null}
 
-          <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-sm">
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-secondary bg-card px-3 py-2 shadow-sm">
             <div className="flex min-w-0 items-center gap-2.5">
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-xs font-bold text-indigo-600">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-bold text-foreground">
                 {initial}
               </span>
               <div className="min-w-0">
-                <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+                <p className="text-[10px] font-semibold uppercase tracking-wide text-dim">
                   Signed in
                 </p>
-                <p className="truncate text-xs font-medium text-slate-700">{email}</p>
+                <p className="truncate text-xs font-medium text-foreground">{email}</p>
               </div>
             </div>
             <button
@@ -416,7 +416,7 @@ export default function App() {
                 void handleSignOut();
               }}
               disabled={signingOut}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-secondary bg-card px-2.5 py-1.5 text-xs font-medium text-dim transition hover:bg-secondary/50 hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-dim disabled:cursor-not-allowed disabled:opacity-60"
             >
               <LogOutIcon className="h-3.5 w-3.5" />
               {signingOut ? 'Signing out…' : 'Sign out'}
@@ -461,7 +461,7 @@ export default function App() {
         </main>
       )}
 
-      <footer className="px-4 pb-5 text-center text-[10px] text-slate-400">
+      <footer className="px-4 pb-5 text-center text-[10px] text-dim">
         Phase 5 · Search by meaning or exact error code
       </footer>
     </div>
