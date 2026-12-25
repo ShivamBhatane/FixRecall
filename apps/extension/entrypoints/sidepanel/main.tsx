@@ -1,8 +1,13 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
+import { initTheme } from '../../lib/theme';
 import App from './App';
 import './style.css';
+
+// Apply the saved (or system) theme before React's first paint so the side panel
+// opens directly in dark mode without a light flash.
+initTheme();
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {

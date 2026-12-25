@@ -2,13 +2,13 @@
 
 A Chrome extension that remembers the fixes you find and helps you find them again by meaning.
 
-> **Current status: Phase 4 complete (meaning-based search).**  
-> Saved fixes are sent to the backend's `/api/fixes` API with your Supabase login token,
-> stored in Supabase with a 768-dimension Gemini embedding, and loaded again whenever you
-> sign in — including in another Chrome profile. Search sends your query to
-> `POST /api/search`, which combines exact-word and vector search to find fixes by meaning.
-> The database migrations, dashboard login, APIs, and Gemini integration live on the
-> `backend` branch.
+> **Current status: Phase 6 complete (quality and polish — tests, CI, dark mode).**  
+> The extension side panel signs in with Google, saves fixes with the backend's
+> `/api/fixes` API, loads them on any device, and searches by meaning via
+> `POST /api/search` with click tracking. Phase 6 adds a persisted dark mode,
+> accessible controls, clearer empty states, a shared CI workflow, and a weekly
+> keep-alive workflow. The database migrations, dashboard, API routes, API/RLS
+> tests, and Playwright dashboard tests live on the `backend` branch.
 
 ## What works right now
 
@@ -31,8 +31,15 @@ A Chrome extension that remembers the fixes you find and helps you find them aga
   - keyboard navigation: **Arrow Up/Down**, **Enter**, and **Escape**
   - loading, no-results, and error-with-**Retry** states; clearing search returns to the
     saved-fixes list
-- Clear loading, empty, saving, and error states, including a **Retry** button if loading
-  fixes fails.
+  - **Copy** and **Open source** log result clicks to `POST /api/search/click`
+    (fire-and-forget)
+- Clear loading, saving, empty, and error states, including a **Retry** button if loading
+  fixes fails and a two-step empty state that explains how to save the first fix.
+- Light/dark theme toggle in the header, saved in local storage and following the OS
+  color scheme on first launch — no light flash when the panel opens.
+- Keyboard accessibility basics: skip link, visible focus rings, labeled fields with
+  linked validation errors, `role="status"` / `role="alert"` feedback, and reduced-motion
+  support.
 - Old Phase 1/2 local-only fixes are intentionally left untouched in Chrome storage and are
   not shown or uploaded.
 - Friendly validation, cancellation, expired-session, and configuration error messages.
@@ -46,33 +53,104 @@ A Chrome extension that remembers the fixes you find and helps you find them aga
 │       ├── entrypoints/
 │       │   ├── background.ts          # context menu + side panel opening
 │       │   └── sidepanel/
-│       │       ├── App.tsx            # auth gate + saved fixes panel
+│       │       ├── App.tsx            # auth gate + saved fixes + search
+│       │       ├── main.tsx           # applies the saved theme before first paint
+│       │       ├── style.css          # Tailwind + dark variant + reduced motion
 │       │       └── components/
 │       │           ├── LoginScreen.tsx
 │       │           ├── SaveForm.tsx
-│       │           └── FixList.tsx
+│       │           ├── FixList.tsx
+│       │           ├── SearchPanel.tsx
+│       │           └── ThemeToggle.tsx
 │       ├── components/Icons.tsx
 │       ├── lib/
-│       │   ├── api.ts                 # authenticated /api/fixes client + errors
+│       │   ├── api.ts                 # authenticated /api fixes + search client
 │       │   ├── auth.ts                # Chrome Identity + Supabase OAuth flow
 │       │   ├── oauth.ts               # callback parsing + friendly errors
 │       │   ├── supabase.ts            # Supabase client with chrome.storage adapter
+│       │   ├── theme.ts               # theme resolution + persistence
 │       │   ├── domain.ts
 │       │   ├── form.ts
+│       │   ├── highlight.ts
+│       │   ├── search.ts
 │       │   └── storage.ts             # pending right-click captures only
 │       ├── public/icon/
 │       ├── .env.example
 │       └── wxt.config.ts
 ├── packages/
 │   └── shared/                        # shared Zod schemas + API envelopes
-├── docs/phases/                       # Phase 1-3 write-ups
+├── .github/workflows/
+│   ├── ci.yml                         # format, lint, type-check, tests, build
+│   └── keep-alive.yml                 # weekly scheduled Supabase ping
+├── docs/
+│   ├── phases/                        # Phase 1-6 write-ups
+│   └── screenshots/                   # extension login, save, saved fixes, dark mode
+├── PHASE_6.md
 ├── eslint.config.js
 ├── tsconfig.base.json
 └── package.json
 ```
 
-The extension uses **WXT** (Manifest V3), **React**, **TypeScript**, **Tailwind CSS**,
-**Zod**, and **Supabase JS**.
+The extension uses **WXT** (Manifest V3), **React**, **TypeScript**, **Tailwind CSS 4**,
+**Zod**, and **Supabase JS**. Tests use **Vitest**.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph Chrome["Chrome browser"]
+    Page["Any web page<br/>highlight text + right-click"]
+    Worker["Extension service worker<br/>context menu + page title"]
+    Panel["Side panel (WXT + React)<br/>frontend branch"]
+    Local["chrome.storage.local<br/>session + pending capture<br/>localStorage: theme"]
+    Page --> Worker --> Local --> Panel
+  end
+
+  subgraph Dashboard["Dashboard (Next.js 16, backend branch)"]
+    UI["/login, /dashboard, /settings"]
+    API["/api/fixes, /api/search,<br/>/api/search/click, /api/export,<br/>/api/account, /api/health"]
+    UI -->|"same-origin fetch + cookie session"| API
+    Panel -->|"Bearer access token"| API
+  end
+
+  subgraph Supabase["Supabase project"]
+    Auth["Auth<br/>Google OAuth, password grant for tests"]
+    DB[("Postgres + RLS<br/>fixes, search_events, pgvector")]
+    SearchFn["SQL search functions<br/>keyword + vector"]
+    Auth -->|"JWT claims / RLS auth.uid()"| DB
+    API --> Auth
+    API --> DB
+    DB --> SearchFn
+  end
+
+  Gemini["Google Gemini API<br/>gemini-embedding-001 (768 dims)"]
+  API -->|"embed on save + query"| Gemini
+  CI["GitHub Actions CI<br/>lint, typecheck, test, build"] --> Dashboard
+  CI --> Panel
+  KeepAlive["Weekly keep-alive workflow"] --> API
+  Admin["Auth Admin API<br/>delete account only"] -.->|"server-only SUPABASE_SECRET_KEY"| Auth
+  API -.-> Admin
+```
+
+The extension and dashboard share the same Supabase account. The API routes
+verify the Supabase bearer token on every request and create a token-scoped
+Supabase client, so Row Level Security applies to every read and write. Only
+`DELETE /api/account` uses a server-only admin key.
+
+## Screenshots (extension side panel)
+
+| Sign in                                                                     | Save a fix                                                             |
+| --------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| ![FixRecall extension sign-in screen](docs/screenshots/extension-login.png) | ![FixRecall side panel save form](docs/screenshots/extension-save.png) |
+
+| Saved fixes                                                                    | Dark mode                                                                 |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------- |
+| ![FixRecall side panel saved fixes list](docs/screenshots/extension-fixes.png) | ![FixRecall side panel in dark mode](docs/screenshots/extension-dark.png) |
+
+Screenshots are captured from the production build of the extension loaded in
+Edge/Chrome with the dedicated test account, with the email and avatar masked
+before saving. Dashboard screenshots (login, dashboard light/dark, settings) are
+on the `backend` branch under `docs/screenshots/`.
 
 ## Setup
 
@@ -87,7 +165,7 @@ npm install
 
 Use the Supabase project set up on the `backend` branch:
 
-1. Run the Phase 2 migrations there (`supabase/migrations/`).
+1. Run the Phase 2–4 migrations there (`supabase/migrations/`).
 2. Enable the **Google** auth provider in Supabase.
 3. Add the extension callback URL to
    **Authentication → URL Configuration → Redirect URLs**:
@@ -171,6 +249,73 @@ message and add it to Supabase Redirect URLs, then try again.
 
 See [PHASE_4.md](PHASE_4.md) for the full explanation and verification checklist.
 
+## Quality and polish (Phase 6)
+
+### Automated test coverage
+
+- **Extension unit tests (Vitest):** 60 tests in 8 files cover API client requests and
+  error mapping (`lib/api.test.ts`), OAuth callback parsing (`lib/oauth.test.ts`),
+  form validation (`lib/form.test.ts`), domain/date helpers (`lib/domain.test.ts`),
+  search helpers (`lib/search.test.ts`), text highlighting (`lib/highlight.test.ts`),
+  pending-capture storage (`lib/storage.test.ts`), and theme resolution/persistence
+  (`lib/theme.test.ts`). Run with `npm run test` (also runs the 20 shared schema tests).
+- **Backend-branch tests:** API route tests, the protected-route security matrix,
+  handler/service/ranking/snippet/validation suites, the RLS isolation proof
+  (`supabase/tests/rls_isolation.sql`), and Playwright dashboard specs live on the
+  `backend` branch and run through the same CI workflow there.
+
+### GitHub Actions CI
+
+`.github/workflows/ci.yml` runs on every push and pull request to `main`,
+`backend`, and `frontend`:
+
+1. `npm ci`
+2. `npm run format:check`, `npm run lint`, `npm run typecheck`
+3. `npm run test` (extension or web + shared Vitest suites)
+4. `npm run build` (extension bundle with WXT, or Next.js dashboard)
+5. Playwright install + `npm run test:e2e` only when `playwright.config.ts` exists —
+   skipped on this branch, where the build is the extension bundle
+
+The workflow file is identical on both branches so merge conflicts stay minimal.
+
+### Weekly keep-alive workflow
+
+`.github/workflows/keep-alive.yml` runs every Monday at `06:00 UTC` (plus manual
+`workflow_dispatch`) to keep a free Supabase project from pausing:
+
+1. If the repository variable `FIXRECALL_API_URL` is set, it calls
+   `GET <FIXRECALL_API_URL>/api/health` with retries.
+2. Otherwise it falls back to pinging
+   `<NEXT_PUBLIC_SUPABASE_URL>/auth/v1/health` and `/rest/v1/fixes` directly with
+   the repository secrets `NEXT_PUBLIC_SUPABASE_URL` and
+   `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
+3. If neither is configured, it logs a GitHub Actions notice and exits cleanly.
+
+### Dark mode, UI cleanup, and accessibility
+
+- **Dark mode:** `apps/extension/lib/theme.ts` resolves a saved `fixrecall-theme`
+  value from `localStorage` in the side panel (falling back to
+  `prefers-color-scheme: dark`), and `initTheme()` runs in `main.tsx` before React's
+  first paint so the panel never flashes light. `ThemeToggle.tsx` in the header
+  switches themes and persists the choice. The palette uses slate/indigo/violet
+  surfaces, not a flat grayscale inversion.
+- **UI cleanup:** consistent rounded cards, slate borders, indigo primary actions,
+  compact labeled filters, and clearer status messages across login, search, save
+  form, saved-fixes list, and the error/loading states. The footer no longer says
+  "Phase 5".
+- **Empty-state wording:** "No fixes saved yet" now explains the two ways to save
+  a first fix (form or highlight + right-click); "No matching fixes" suggests
+  rephrasing or pasting the exact error code.
+- **Accessibility basics:** skip-to-content link targeting `<main id="main-content">`,
+  semantic landmarks (`header`, `main`, `section`, `article`), labeled fields with
+  `aria-invalid` + `aria-describedby` error links, `role="status"` / `role="alert"`
+  live feedback, `aria-busy` on async buttons, `aria-current` on the active result,
+  accessible names on icon buttons, visible focus rings, disabled opacity/cursor,
+  and a `prefers-reduced-motion` rule that disables animations.
+
+See [PHASE_6.md](PHASE_6.md) for the full layman and technical write-up and
+verification checklist.
+
 ## Scripts
 
 | Command                                        | What it does                            |
@@ -193,6 +338,7 @@ See [PHASE_4.md](PHASE_4.md) for the full explanation and verification checklist
 - `fixSchema` — a saved fix with `id`, `createdAt`, `updatedAt`
 - `fixResponseSchema`, `fixListResponseSchema`, `apiErrorResponseSchema` — API envelopes
 - `searchRequestSchema`, `searchResponseSchema`, `searchResultSchema` — Phase 4 search request/response shapes
+- `searchClickRequestSchema` — Phase 5 click-tracking request body
 - `extractSearchTerms` — shared stop-word-aware term extraction for highlighting and snippets
 
 ## Phase write-ups
@@ -201,7 +347,14 @@ See [PHASE_4.md](PHASE_4.md) for the full explanation and verification checklist
 - [Phase 2 — Database and login](docs/phases/phase-2-database-and-login.md)
 - [Phase 3 — Save and list API](docs/phases/phase-3-save-and-list-api.md)
 - [Phase 4 — Meaning-based search](docs/phases/phase-4-search.md)
+- [Phase 6 — Quality and polish](docs/phases/phase-6-quality-and-polish.md)
+
+Phase 5 dashboard, click tracking, and evaluation write-ups live on the `backend`
+branch.
 
 ## Next phase
 
-Phase 5 adds the dashboard list with filters, edit/delete, and settings.
+Phase 7 is launch: write the privacy policy (what is stored, what is sent to
+Gemini, how to delete data), prepare Chrome Web Store permission justifications
+and store screenshots, pay the one-time fee, submit the extension, and share a
+loadable build with 10–20 developers while collecting feedback.
