@@ -38,6 +38,7 @@ function setup() {
   };
   const embedder: EmbeddingProvider = {
     embedDocument: vi.fn(async () => embedding),
+    embedQuery: vi.fn(async () => embedding),
   };
   const service = createFixesService(repository, embedder);
 

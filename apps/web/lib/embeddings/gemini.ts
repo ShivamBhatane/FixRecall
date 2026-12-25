@@ -34,6 +34,7 @@ class RetryableEmbeddingError extends Error {
 
 export interface EmbeddingProvider {
   embedDocument(text: string): Promise<number[]>;
+  embedQuery(text: string): Promise<number[]>;
 }
 
 export interface GeminiEmbeddingConfig {
@@ -85,10 +86,13 @@ function extractEmbeddingValues(payload: unknown): number[] | null {
   return values;
 }
 
+type EmbeddingTaskType = 'RETRIEVAL_DOCUMENT' | 'RETRIEVAL_QUERY';
+
 async function requestChunkEmbedding(
   chunk: string,
   config: GeminiEmbeddingConfig,
   deps: Required<Pick<GeminiEmbeddingDeps, 'fetchImpl' | 'timeoutMs'>>,
+  taskType: EmbeddingTaskType,
 ): Promise<number[]> {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(config.model)}:embedContent`;
 
@@ -103,7 +107,7 @@ async function requestChunkEmbedding(
       body: JSON.stringify({
         model: `models/${config.model}`,
         content: { parts: [{ text: chunk }] },
-        taskType: 'RETRIEVAL_DOCUMENT',
+        taskType,
         outputDimensionality: EMBEDDING_DIMENSIONS,
       }),
       signal: AbortSignal.timeout(deps.timeoutMs),
@@ -156,10 +160,11 @@ async function embedChunkWithRetry(
   deps: Required<
     Pick<GeminiEmbeddingDeps, 'fetchImpl' | 'sleep' | 'random' | 'timeoutMs' | 'maxAttempts'>
   >,
+  taskType: EmbeddingTaskType,
 ): Promise<number[]> {
   for (let attempt = 0; attempt < deps.maxAttempts; attempt += 1) {
     try {
-      return await requestChunkEmbedding(chunk, config, deps);
+      return await requestChunkEmbedding(chunk, config, deps, taskType);
     } catch (error) {
       if (!(error instanceof RetryableEmbeddingError)) {
         throw error;
@@ -204,10 +209,21 @@ export function createGeminiEmbeddingProvider(deps: GeminiEmbeddingDeps = {}): E
 
       const vectors: number[][] = [];
       for (const chunk of chunks) {
-        vectors.push(await embedChunkWithRetry(chunk, config, resolved));
+        vectors.push(await embedChunkWithRetry(chunk, config, resolved, 'RETRIEVAL_DOCUMENT'));
       }
 
       return averageEmbeddings(vectors, EMBEDDING_DIMENSIONS);
+    },
+
+    async embedQuery(text: string): Promise<number[]> {
+      const config = resolved.getConfig();
+      const query = text.trim();
+      if (!query) {
+        throw new EmbeddingUnavailableError('Cannot embed an empty search query.');
+      }
+
+      const vector = await embedChunkWithRetry(query, config, resolved, 'RETRIEVAL_QUERY');
+      return averageEmbeddings([vector], EMBEDDING_DIMENSIONS);
     },
   };
 }

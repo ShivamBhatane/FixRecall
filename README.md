@@ -84,7 +84,8 @@ Two tables live in the `public` schema:
 ## Setup
 
 Requirements: Node.js 22+, a Supabase project, a Google Cloud project for OAuth,
-and a Gemini API key from Google AI Studio (for Phase 3 embeddings).
+and a Gemini API key from Google AI Studio (for Phase 3 embeddings and Phase 4
+search).
 
 ### 1. Run the SQL migrations
 
@@ -93,10 +94,12 @@ migrations in filename order:
 
 1. `supabase/migrations/20261221000000_create_core_tables.sql`
 2. `supabase/migrations/20261221000100_enable_rls.sql`
+3. `supabase/migrations/20261225000000_search_functions.sql`
 
 Or use the Supabase CLI if you prefer (`supabase link` then `supabase db push`).
-Both files are safe to re-run: tables/indexes use `IF NOT EXISTS` and policies are
-replaced with `DROP POLICY IF EXISTS` + `CREATE POLICY`.
+All three files are safe to re-run: tables/indexes use `IF NOT EXISTS`, policies are
+replaced with `DROP POLICY IF EXISTS` + `CREATE POLICY`, and search functions use
+`CREATE OR REPLACE FUNCTION`.
 
 ### 2. Enable Google sign-in
 
@@ -269,6 +272,57 @@ Failures always use the same envelope, `{ "error": { "code", "message", "details
 4. Sign in with the same Google account in another Chrome profile: the fix should
    appear. Sign in with the other test account: it should not.
 
+## Search API (Phase 4)
+
+`POST /api/search` finds the signed-in user's fixes by meaning and exact words.
+Every request requires `Authorization: Bearer <supabase_access_token>`, is rate
+limited per user, and uses the same extension CORS and error envelope rules as
+the fixes API.
+
+Request body (`searchRequestSchema`):
+
+```json
+{ "query": "browser refuses my API call with login", "limit": 10, "mode": "hybrid" }
+```
+
+- `query`: required, trimmed, 1–500 characters.
+- `limit`: optional, 1–25, default 10.
+- `mode`: optional `hybrid` (default), `keyword`, or `vector` (for evaluation).
+
+Success: `200 { results: SearchResult[] }` where each result has `id`, `title`,
+`snippet`, `errorText`, `solutionText`, `sourceDomain`, `sourceUrl`, `tags`,
+`createdAt`, and `score`. Results are ordered by Reciprocal Rank Fusion
+(`1 / (60 + rank)`, summed across the keyword and vector lists), and snippets
+are built around the most query-relevant text with a bounded excerpt.
+
+How it works:
+
+- **Keyword search** (`search_fixes_keyword`) uses the weighted `search_vector`
+  column with `websearch_to_tsquery('english', ...)` and `ts_rank_cd`, plus
+  case-insensitive substring matching so exact error codes are found.
+- **Vector search** (`search_fixes_vector`) embeds the query with Gemini
+  (`taskType: RETRIEVAL_QUERY`) and orders the user's non-null embeddings by
+  cosine distance. Query embeddings are cached in memory for 5 minutes
+  (100 entries max).
+- Both SQL functions are `security invoker`, filter by `p_user_id` and
+  `auth.uid()`, and are executable only by `authenticated`, so RLS remains the
+  primary guard.
+- If Gemini fails or is not configured in `hybrid` mode, the API logs a warning
+  and returns keyword-only results instead of failing. Database failures still
+  return `503 database_unavailable`; a vector-only request with a failed
+  embedding returns `503 embedding_unavailable`.
+- Pure ranking logic lives in `apps/web/lib/search/ranking.ts` and snippet
+  building in `apps/web/lib/search/snippet.ts`, both unit tested.
+
+### Checking the Phase 4 flow locally
+
+1. Run `supabase/migrations/20261225000000_search_functions.sql` in Supabase.
+2. Keep `npm run dev` running with `GEMINI_API_KEY` set.
+3. Reload the rebuilt extension and save a CORS-related fix.
+4. Search **"browser refuses my API call with login"** and confirm the CORS fix
+   appears; search an exact error code and confirm it matches too.
+5. See [PHASE_4.md](PHASE_4.md) for the full verification checklist.
+
 ## Scripts
 
 | Command                | What it does                            |
@@ -287,7 +341,9 @@ Failures always use the same envelope, `{ "error": { "code", "message", "details
 - [Phase 1 — Extension skeleton](docs/phases/phase-1-extension-skeleton.md)
 - [Phase 2 — Database and login](docs/phases/phase-2-database-and-login.md)
 - [Phase 3 — Save and list API](docs/phases/phase-3-save-and-list-api.md)
+- [Phase 4 — Meaning-based search](docs/phases/phase-4-search.md)
 
 ## Next phase
 
-Phase 4 adds meaning-based search on top of the saved fixes and their embeddings.
+Phase 5 adds the dashboard list with filters by tag and domain, edit and delete,
+settings with JSON export and delete-account, and evaluation tooling.

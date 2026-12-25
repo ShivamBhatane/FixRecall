@@ -99,6 +99,42 @@ describe('createGeminiEmbeddingProvider', () => {
     });
   });
 
+  it('embeds search queries with RETRIEVAL_QUERY and normalizes the vector', async () => {
+    const fetchMock = vi.fn(async () =>
+      jsonResponse({ embedding: { values: vectorWithValue(3, 2) } }),
+    );
+    const provider = createGeminiEmbeddingProvider({
+      fetchImpl: fakeFetch(fetchMock),
+      getConfig: () => config,
+      sleep: async () => undefined,
+    });
+
+    const result = await provider.embedQuery('  browser refuses API call  ');
+
+    expect(result).toHaveLength(EMBEDDING_DIMENSIONS);
+    expect(result[2]).toBeCloseTo(1);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(JSON.parse(String(init.body))).toEqual({
+      model: `models/${DEFAULT_GEMINI_EMBEDDING_MODEL}`,
+      content: { parts: [{ text: 'browser refuses API call' }] },
+      taskType: 'RETRIEVAL_QUERY',
+      outputDimensionality: EMBEDDING_DIMENSIONS,
+    });
+  });
+
+  it('rejects an empty search query without calling Gemini', async () => {
+    const fetchMock = vi.fn();
+    const provider = createGeminiEmbeddingProvider({
+      fetchImpl: fakeFetch(fetchMock),
+      getConfig: () => config,
+      sleep: async () => undefined,
+    });
+
+    await expect(provider.embedQuery('   ')).rejects.toBeInstanceOf(EmbeddingUnavailableError);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it('retries 429 responses using Retry-After and then succeeds', async () => {
     const fetchMock = vi
       .fn()
