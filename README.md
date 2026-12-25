@@ -426,6 +426,11 @@ node scripts/evaluate-search.mjs --help
   Top-1 or Top-3 accuracy; otherwise prints `FAIL` and the hybrid misses and exits `1`.
 - `FIXRECALL_API_URL` overrides the default `http://localhost:3000`.
 
+**Recorded result (2026-12-25, 30 queries, `limit: 10`):** keyword-only **18/30
+(60.0%)** Top-1/Top-3, vector-only **30/30 (100.0%)**, hybrid **30/30 (100.0%)** —
+hybrid beats the keyword-only baseline and ties vector-only. See
+[PHASE_5.md](PHASE_5.md#recorded-evaluation-run-2026-12-25) for the setup and caveats.
+
 See [PHASE_5.md](PHASE_5.md) for the full walkthrough and acceptance checklist.
 
 ## Scripts

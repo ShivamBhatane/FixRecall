@@ -205,7 +205,9 @@ Find it in **Supabase Dashboard → Project Settings → API Keys** (secret key 
 
 ### Evaluation user
 
-The script needs an email/password account (Google-only accounts cannot do a password grant). In **Supabase Dashboard → Authentication → Users → Add user**, create a dedicated test user (e.g. `eval@example.com`) with a password and **Auto Confirm User** enabled. Then add to `apps/web/.env.local`:
+The script needs an email/password account. **Google-only accounts cannot do a password grant** — even though they appear under Authentication → Users, they have no email/password identity, so Supabase rejects them with `Invalid login credentials`.
+
+In **Supabase Dashboard → Authentication → Users → Add user → Create new user** (not "Invite"), create a dedicated test user (e.g. `eval@example.com`, or a Gmail alias like `yourname+eval@gmail.com`) with a password and **Auto Confirm User** ticked (required when the project's email auto-confirm is off). Then add to `apps/web/.env.local`:
 
 ```dotenv
 EVAL_EMAIL=eval@example.com
@@ -235,6 +237,25 @@ Alternatively, set `EVAL_ACCESS_TOKEN` to a valid access token and skip the emai
    Existing fixture fixes are reused; `--cleanup` only removes fixes created during the current run.
 
 5. `node scripts/evaluate-search.mjs --help` lists options and environment variables.
+
+### Recorded evaluation run (2026-12-25)
+
+Run against a dedicated Supabase email/password eval user with all 30 fixture fixes seeded into that account via `node scripts/evaluate-search.mjs --seed` (Gemini `gemini-embedding-001`, 768-dim embeddings, `limit: 10`):
+
+| Search mode  | Top-1          | Top-3          |
+| ------------ | -------------- | -------------- |
+| Keyword only | 18/30 (60.0%)  | 18/30 (60.0%)  |
+| Vector only  | 30/30 (100.0%) | 30/30 (100.0%) |
+| Hybrid       | 30/30 (100.0%) | 30/30 (100.0%) |
+
+`PASS: Hybrid beats at least one baseline (keyword-only) on Top-1 or Top-3 accuracy.` Hybrid found every expected fix in its Top-3.
+
+How to read these numbers:
+
+- The 30 fixture fixes and 30 queries are hand-written for this project, so this is a regression check and pipeline sanity check, not a published IR benchmark. Many queries stay close to the fixture wording, which is why vector-only also reaches 30/30.
+- The clear, repeatable signal is that keyword-only misses paraphrased queries (18/30), while vector and hybrid recover all 30.
+- Hybrid matched vector-only at 30/30 here; it did **not** exceed vector-only on this fixture set. Report the result honestly as "hybrid beat the keyword-only baseline and matched vector-only".
+- Re-run on the same fixture set after any ranking, embedding, or query-change work: `node scripts/evaluate-search.mjs` (add `--seed` if fixtures were cleaned up).
 
 ### Verify click tracking
 
