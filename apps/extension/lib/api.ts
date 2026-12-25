@@ -3,12 +3,13 @@ import {
   fixDraftSchema,
   fixListResponseSchema,
   fixResponseSchema,
+  searchClickRequestSchema,
   searchRequestSchema,
   searchResponseSchema,
   type ApiErrorDetail,
   type Fix,
   type FixDraftInput,
-  type SearchResult,
+  type SearchResponse,
 } from '@fixrecall/shared';
 
 import { getSupabaseClient } from './supabase';
@@ -51,7 +52,8 @@ export interface FixesApiOptions {
 export interface FixesApi {
   listFixes(): Promise<Fix[]>;
   createFix(input: FixDraftInput): Promise<Fix>;
-  searchFixes(query: string): Promise<SearchResult[]>;
+  searchFixes(query: string): Promise<SearchResponse>;
+  trackSearchClick(searchId: string, clickedId: string): Promise<void>;
 }
 
 export function getApiBaseUrl(): string {
@@ -219,7 +221,7 @@ export function createFixesApi(options: FixesApiOptions = {}): FixesApi {
       return parsed.data.fix;
     },
 
-    async searchFixes(query: string): Promise<SearchResult[]> {
+    async searchFixes(query: string): Promise<SearchResponse> {
       const requestBody = searchRequestSchema.safeParse({ query });
       if (!requestBody.success) {
         throw new ApiError(
@@ -246,7 +248,26 @@ export function createFixesApi(options: FixesApiOptions = {}): FixesApi {
         );
       }
 
-      return parsed.data.results;
+      return parsed.data;
+    },
+
+    async trackSearchClick(searchId: string, clickedId: string): Promise<void> {
+      const requestBody = searchClickRequestSchema.safeParse({ searchId, clickedId });
+      if (!requestBody.success) {
+        throw new ApiError(
+          400,
+          'validation_error',
+          requestBody.error.issues[0]?.message ?? 'Invalid search click.',
+        );
+      }
+
+      const response = await request('/api/search/click', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(requestBody.data),
+      });
+      if (response.status === 204 || response.ok) return;
+      throw await parseErrorResponse(response);
     },
   };
 }
@@ -259,6 +280,10 @@ export function createFix(input: FixDraftInput): Promise<Fix> {
   return createFixesApi().createFix(input);
 }
 
-export function searchFixes(query: string): Promise<SearchResult[]> {
+export function searchFixes(query: string): Promise<SearchResponse> {
   return createFixesApi().searchFixes(query);
+}
+
+export function trackSearchClick(searchId: string, clickedId: string): Promise<void> {
+  return createFixesApi().trackSearchClick(searchId, clickedId);
 }

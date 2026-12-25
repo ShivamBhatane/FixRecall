@@ -2,12 +2,14 @@ import { describe, expect, it } from 'vitest';
 
 import {
   apiErrorResponseSchema,
+  exportResponseSchema,
   extractSearchTerms,
   fixDraftSchema,
   fixListResponseSchema,
   fixPatchSchema,
   fixResponseSchema,
   fixSchema,
+  searchClickRequestSchema,
   searchRequestSchema,
   searchResponseSchema,
   searchResultSchema,
@@ -172,8 +174,29 @@ describe('searchResponseSchema', () => {
       score: 0.032,
     };
 
-    expect(searchResponseSchema.safeParse({ results: [result] }).success).toBe(true);
-    expect(searchResponseSchema.safeParse({ results: [{ broken: true }] }).success).toBe(false);
+    const searchId = crypto.randomUUID();
+
+    expect(searchResponseSchema.safeParse({ results: [result], searchId }).success).toBe(true);
+    expect(searchResponseSchema.safeParse({ results: [result], searchId: null }).success).toBe(
+      true,
+    );
+    expect(searchResponseSchema.safeParse({ results: [result] }).success).toBe(false);
+    expect(searchResponseSchema.safeParse({ results: [{ broken: true }], searchId }).success).toBe(
+      false,
+    );
+    expect(searchResponseSchema.safeParse({ results: [], searchId: 'not-a-uuid' }).success).toBe(
+      false,
+    );
+  });
+});
+
+describe('searchClickRequestSchema', () => {
+  it('requires a search id and a clicked fix id', () => {
+    const ids = { searchId: crypto.randomUUID(), clickedId: crypto.randomUUID() };
+
+    expect(searchClickRequestSchema.parse(ids)).toEqual(ids);
+    expect(searchClickRequestSchema.safeParse({ ...ids, searchId: 'nope' }).success).toBe(false);
+    expect(searchClickRequestSchema.safeParse({ searchId: ids.searchId }).success).toBe(false);
   });
 });
 
@@ -221,6 +244,19 @@ describe('API response schemas', () => {
     expect(fixResponseSchema.safeParse({ fix }).success).toBe(true);
     expect(fixListResponseSchema.safeParse({ fixes: [fix] }).success).toBe(true);
     expect(fixListResponseSchema.safeParse({ fixes: [{ broken: true }] }).success).toBe(false);
+  });
+
+  it('validates the export envelope', () => {
+    const now = new Date().toISOString();
+    const fix = { ...validDraft, id: crypto.randomUUID(), createdAt: now, updatedAt: now };
+
+    expect(exportResponseSchema.safeParse({ exportedAt: now, fixes: [fix] }).success).toBe(true);
+    expect(exportResponseSchema.safeParse({ exportedAt: 'yesterday', fixes: [fix] }).success).toBe(
+      false,
+    );
+    expect(
+      exportResponseSchema.safeParse({ exportedAt: now, fixes: [{ broken: true }] }).success,
+    ).toBe(false);
   });
 
   it('validates the shared error envelope', () => {

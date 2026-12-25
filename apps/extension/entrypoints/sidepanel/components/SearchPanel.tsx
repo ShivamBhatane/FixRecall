@@ -21,6 +21,7 @@ interface SearchPanelProps {
   error: string | null;
   onQueryChange: (value: string) => void;
   onRetry: () => void;
+  onResultClick: (resultId: string) => void;
 }
 
 function HighlightedText({ text, query }: { text: string; query: string }) {
@@ -134,9 +135,18 @@ interface ResultCardProps {
   index: number;
   copyLabel: string;
   onCopy: (result: SearchResult) => void;
+  onResultClick: (resultId: string) => void;
 }
 
-function ResultCard({ result, query, active, index, copyLabel, onCopy }: ResultCardProps) {
+function ResultCard({
+  result,
+  query,
+  active,
+  index,
+  copyLabel,
+  onCopy,
+  onResultClick,
+}: ResultCardProps) {
   const domain = result.sourceDomain || getSourceDomain(result.sourceUrl);
 
   return (
@@ -204,6 +214,7 @@ function ResultCard({ result, query, active, index, copyLabel, onCopy }: ResultC
                 event.preventDefault();
                 openSource(result.sourceUrl);
               }
+              onResultClick(result.id);
             }}
             className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1.5 text-[11px] font-semibold text-indigo-700 transition hover:bg-indigo-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
           >
@@ -226,6 +237,7 @@ export function SearchPanel({
   error,
   onQueryChange,
   onRetry,
+  onResultClick,
 }: SearchPanelProps) {
   const [activeIndex, setActiveIndex] = useState(-1);
   const [copyFeedback, setCopyFeedback] = useState<{ id: string; copied: boolean } | null>(null);
@@ -258,11 +270,13 @@ export function SearchPanel({
   async function copyResult(result: SearchResult) {
     const copied = await writeClipboard(getSearchCopyText(result));
     showCopyFeedback(result.id, copied);
+    if (copied) onResultClick(result.id);
   }
 
   function activateResult(result: SearchResult) {
     if (result.sourceUrl) {
       openSource(result.sourceUrl);
+      onResultClick(result.id);
     } else {
       void copyResult(result);
     }
@@ -361,6 +375,7 @@ export function SearchPanel({
                     onCopy={(item) => {
                       void copyResult(item);
                     }}
+                    onResultClick={onResultClick}
                   />
                 </li>
               ))}

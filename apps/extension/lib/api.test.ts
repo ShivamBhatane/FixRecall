@@ -369,16 +369,17 @@ describe('createFixesApi', () => {
       createdAt: '2026-12-24T10:00:00.123456+00:00',
       score: 0.032,
     };
-    const fetchMock = createFetchMock(() => jsonResponse({ results: [searchResult] }));
+    const searchId = '11111111-1111-4111-8111-111111111111';
+    const fetchMock = createFetchMock(() => jsonResponse({ results: [searchResult], searchId }));
     const api = createFixesApi({
       baseUrl: 'http://api.test/',
       fetchImpl: fetchMock as unknown as typeof fetch,
       getAuthClient: () => auth.client,
     });
 
-    const results = await api.searchFixes('  browser refuses my API call  ');
+    const response = await api.searchFixes('  browser refuses my API call  ');
 
-    expect(results).toEqual([searchResult]);
+    expect(response).toEqual({ results: [searchResult], searchId });
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe('http://api.test/api/search');
@@ -441,6 +442,74 @@ describe('createFixesApi', () => {
     await expect(invalidShapeApi.searchFixes('cors')).rejects.toMatchObject({
       code: 'invalid_response',
       message: 'The FixRecall server returned an unexpected set of search results.',
+    });
+  });
+
+  it('tracks a search result click with the search id and clicked fix id', async () => {
+    const auth = createAuthClient();
+    const searchId = '11111111-1111-4111-8111-111111111111';
+    const fetchMock = createFetchMock(() => new Response(null, { status: 204 }));
+    const api = createFixesApi({
+      baseUrl: 'http://api.test/',
+      fetchImpl: fetchMock as unknown as typeof fetch,
+      getAuthClient: () => auth.client,
+    });
+
+    await expect(api.trackSearchClick(searchId, fix.id)).resolves.toBeUndefined();
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe('http://api.test/api/search/click');
+    expect(init.method).toBe('POST');
+    expect(new Headers(init.headers).get('authorization')).toBe('Bearer token-1');
+    expect(new Headers(init.headers).get('content-type')).toBe('application/json');
+    expect(JSON.parse(String(init.body))).toEqual({ searchId, clickedId: fix.id });
+  });
+
+  it('rejects invalid click ids before calling the API', async () => {
+    const auth = createAuthClient();
+    const fetchMock = createFetchMock(() => new Response(null, { status: 204 }));
+    const api = createFixesApi({
+      baseUrl: 'http://api.test/',
+      fetchImpl: fetchMock as unknown as typeof fetch,
+      getAuthClient: () => auth.client,
+    });
+
+    await expect(api.trackSearchClick('', fix.id)).rejects.toMatchObject({
+      status: 400,
+      code: 'validation_error',
+    });
+    await expect(api.trackSearchClick('not-a-uuid', 'also-not-a-uuid')).rejects.toMatchObject({
+      status: 400,
+      code: 'validation_error',
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('surfaces click tracking API errors', async () => {
+    const auth = createAuthClient();
+    const missingClickApi = createFixesApi({
+      baseUrl: 'http://api.test',
+      fetchImpl: createFetchMock(() =>
+        jsonResponse(
+          {
+            error: {
+              code: 'not_found',
+              message: 'Search result not found.',
+            },
+          },
+          { status: 404 },
+        ),
+      ) as unknown as typeof fetch,
+      getAuthClient: () => auth.client,
+    });
+
+    await expect(
+      missingClickApi.trackSearchClick('11111111-1111-4111-8111-111111111111', fix.id),
+    ).rejects.toMatchObject({
+      status: 404,
+      code: 'not_found',
+      message: 'Search result not found.',
     });
   });
 

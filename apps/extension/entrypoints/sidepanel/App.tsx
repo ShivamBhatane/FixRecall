@@ -4,7 +4,13 @@ import { useEffect, useState } from 'react';
 import { browser, type Browser } from 'wxt/browser';
 
 import { LogoIcon, LogOutIcon } from '../../components/Icons';
-import { createFix, describeApiError, listFixes, searchFixes } from '../../lib/api';
+import {
+  createFix,
+  describeApiError,
+  listFixes,
+  searchFixes,
+  trackSearchClick,
+} from '../../lib/api';
 import { signInWithGoogle, signOutLocally } from '../../lib/auth';
 import {
   EMPTY_FIX_FORM,
@@ -49,6 +55,7 @@ export default function App() {
 
   const [searchInput, setSearchInput] = useState('');
   const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
+  const [searchId, setSearchId] = useState<string | null>(null);
   const [searchLoading, setSearchLoading] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
   const [searchReloadKey, setSearchReloadKey] = useState(0);
@@ -193,6 +200,7 @@ export default function App() {
   useEffect(() => {
     setSearchInput('');
     setSearchResults([]);
+    setSearchId(null);
     setSearchLoading(false);
     setSearchError(null);
     setCompletedQuery('');
@@ -201,6 +209,7 @@ export default function App() {
   useEffect(() => {
     if (!userId || !searchActive || !debouncedQuery) {
       setSearchResults([]);
+      setSearchId(null);
       setSearchError(null);
       setSearchLoading(false);
       setCompletedQuery('');
@@ -210,11 +219,13 @@ export default function App() {
     let active = true;
     setSearchLoading(true);
     setSearchError(null);
+    setSearchId(null);
 
     void searchFixes(debouncedQuery)
-      .then((nextResults) => {
+      .then((response) => {
         if (!active) return;
-        setSearchResults(nextResults);
+        setSearchResults(response.results);
+        setSearchId(response.searchId);
         setCompletedQuery(debouncedQuery);
       })
       .catch((error: unknown) => {
@@ -222,6 +233,7 @@ export default function App() {
         console.error('[FixRecall] Could not search cloud fixes.', error);
         setSearchError(describeApiError(error, 'Could not search your fixes. Please try again.'));
         setSearchResults([]);
+        setSearchId(null);
         setCompletedQuery(debouncedQuery);
       })
       .finally(() => {
@@ -237,6 +249,13 @@ export default function App() {
     setSearchLoading(true);
     setSearchError(null);
     setSearchReloadKey((previous) => previous + 1);
+  }
+
+  function handleSearchResultClick(resultId: string) {
+    if (!searchId) return;
+    void trackSearchClick(searchId, resultId).catch((error: unknown) => {
+      console.warn('[FixRecall] Could not record the search click.', error);
+    });
   }
 
   function handleFieldChange(field: FixFormField, value: string) {
@@ -315,6 +334,7 @@ export default function App() {
       setStatus(null);
       setSearchInput('');
       setSearchResults([]);
+      setSearchId(null);
       setSearchLoading(false);
       setSearchError(null);
       setCompletedQuery('');
@@ -411,6 +431,7 @@ export default function App() {
             error={searchError}
             onQueryChange={setSearchInput}
             onRetry={handleSearchRetry}
+            onResultClick={handleSearchResultClick}
           />
 
           {searchActive ? null : (
@@ -441,7 +462,7 @@ export default function App() {
       )}
 
       <footer className="px-4 pb-5 text-center text-[10px] text-slate-400">
-        Phase 4 · Search by meaning or exact error code
+        Phase 5 · Search by meaning or exact error code
       </footer>
     </div>
   );
