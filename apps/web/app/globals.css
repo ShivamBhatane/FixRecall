@@ -1,7 +1,13 @@
 @import 'tailwindcss';
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
   color-scheme: light;
+}
+
+.dark {
+  color-scheme: dark;
 }
 
 body {
@@ -20,4 +26,20 @@ body {
 ::selection {
   background-color: rgb(199 210 254);
   color: rgb(30 27 75);
+}
+
+.dark ::selection {
+  background-color: rgb(79 70 229);
+  color: rgb(255 255 255);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
 }

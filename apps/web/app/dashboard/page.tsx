@@ -27,14 +27,20 @@ export default async function DashboardPage() {
 
   return (
     <div className="min-h-screen">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-white focus:px-3 focus:py-2 focus:text-sm focus:font-semibold focus:text-indigo-700 focus:shadow-lg dark:focus:bg-slate-900 dark:focus:text-indigo-300"
+      >
+        Skip to main content
+      </a>
       <AppHeader active="dashboard" />
 
-      <main className="mx-auto max-w-5xl space-y-6 px-4 py-8 sm:px-6">
+      <main id="main-content" className="mx-auto max-w-5xl space-y-6 px-4 py-8 sm:px-6">
         <AccountCard email={email} userId={userId} />
         <FixManager />
 
-        <footer className="pb-4 text-center text-xs text-slate-400">
-          FixRecall dashboard — manage the fixes saved from the extension
+        <footer className="pb-4 text-center text-xs text-slate-400 dark:text-slate-500">
+          FixRecall dashboard · manage the fixes saved from the extension
         </footer>
       </main>
     </div>

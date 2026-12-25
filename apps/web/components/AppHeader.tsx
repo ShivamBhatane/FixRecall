@@ -1,6 +1,7 @@
 import Link from 'next/link';
 
 import { LogoIcon } from '@/components/Icons';
+import { ThemeToggle } from '@/components/ThemeToggle';
 
 interface AppHeaderProps {
   active: 'dashboard' | 'settings';
@@ -13,13 +14,13 @@ const NAV_ITEMS = [
 
 export function AppHeader({ active }: AppHeaderProps) {
   return (
-    <header className="relative overflow-hidden bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-600 text-white">
+    <header className="relative overflow-hidden bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-600 text-white dark:from-indigo-800 dark:via-violet-900 dark:to-slate-900">
       <div
-        className="pointer-events-none absolute -right-12 -top-20 h-64 w-64 rounded-full bg-white/15 blur-3xl"
+        className="pointer-events-none absolute -right-12 -top-20 h-64 w-64 rounded-full bg-white/15 blur-3xl dark:bg-indigo-400/10"
         aria-hidden="true"
       />
       <div
-        className="pointer-events-none absolute -bottom-24 left-1/4 h-56 w-56 rounded-full bg-fuchsia-300/20 blur-3xl"
+        className="pointer-events-none absolute -bottom-24 left-1/4 h-56 w-56 rounded-full bg-fuchsia-300/20 blur-3xl dark:bg-fuchsia-500/10"
         aria-hidden="true"
       />
       <div className="relative mx-auto flex max-w-5xl flex-wrap items-center gap-3 px-4 py-5 sm:px-6">
@@ -60,6 +61,8 @@ export function AppHeader({ active }: AppHeaderProps) {
             );
           })}
         </nav>
+
+        <ThemeToggle onGradient />
       </div>
     </header>
   );

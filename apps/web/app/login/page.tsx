@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation';
 
 import { LoginPanel } from '@/components/LoginPanel';
+import { ThemeToggle } from '@/components/ThemeToggle';
 import { describeLoginError } from '@/lib/auth/errors';
 import { getSafeRedirectPath } from '@/lib/auth/redirect';
 import { isSupabaseConfigured } from '@/lib/supabase/config';
@@ -40,12 +41,15 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
 
   return (
     <main className="relative flex min-h-screen items-center justify-center overflow-hidden px-4 py-10">
+      <div className="absolute right-4 top-4 z-20">
+        <ThemeToggle />
+      </div>
       <div
-        className="pointer-events-none absolute -left-24 top-[-6rem] h-80 w-80 rounded-full bg-indigo-200/50 blur-3xl"
+        className="pointer-events-none absolute -left-24 top-[-6rem] h-80 w-80 rounded-full bg-indigo-200/50 blur-3xl dark:bg-indigo-600/20"
         aria-hidden="true"
       />
       <div
-        className="pointer-events-none absolute -right-24 bottom-[-8rem] h-96 w-96 rounded-full bg-fuchsia-200/40 blur-3xl"
+        className="pointer-events-none absolute -right-24 bottom-[-8rem] h-96 w-96 rounded-full bg-fuchsia-200/40 blur-3xl dark:bg-fuchsia-700/15"
         aria-hidden="true"
       />
       <div className="relative w-full max-w-5xl">
@@ -67,11 +71,13 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
               />
             </svg>
           </div>
-          <span className="text-lg font-bold tracking-tight text-slate-900">FixRecall</span>
+          <span className="text-lg font-bold tracking-tight text-slate-900 dark:text-white">
+            FixRecall
+          </span>
         </div>
 
-        <div className="grid items-stretch gap-6 rounded-3xl border border-slate-200/80 bg-white/70 p-3 shadow-2xl shadow-slate-900/5 backdrop-blur sm:p-4 lg:grid-cols-[1.05fr_1fr]">
-          <section className="relative hidden overflow-hidden rounded-2xl bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-600 p-8 text-white lg:flex lg:flex-col lg:justify-between">
+        <div className="grid items-stretch gap-6 rounded-3xl border border-slate-200/80 bg-white/70 p-3 shadow-2xl shadow-slate-900/5 backdrop-blur dark:border-slate-800 dark:bg-slate-900/70 dark:shadow-black/30 sm:p-4 lg:grid-cols-[1.05fr_1fr]">
+          <section className="relative hidden overflow-hidden rounded-2xl bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-600 p-8 text-white dark:from-indigo-800 dark:via-violet-900 dark:to-slate-900 lg:flex lg:flex-col lg:justify-between">
             <div
               className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-white/15 blur-2xl"
               aria-hidden="true"
@@ -142,7 +148,9 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
           </div>
         </div>
 
-        <p className="mt-6 text-center text-xs text-slate-400">FixRecall dashboard</p>
+        <p className="mt-6 text-center text-xs text-slate-400 dark:text-slate-500">
+          FixRecall dashboard
+        </p>
       </div>
     </main>
   );

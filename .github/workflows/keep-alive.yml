@@ -1,0 +1,58 @@
+name: Keep Supabase active
+
+on:
+  schedule:
+    # Every Monday at 06:00 UTC — well inside Supabase's 7-day pause window.
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: keep-supabase-active
+  cancel-in-progress: false
+
+jobs:
+  ping:
+    name: Weekly keep-alive ping
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Call the FixRecall health endpoint
+        if: ${{ vars.FIXRECALL_API_URL != '' }}
+        env:
+          API_URL: ${{ vars.FIXRECALL_API_URL }}
+        run: |
+          set -euo pipefail
+          url="${API_URL%/}/api/health"
+          echo "Pinging $url"
+          curl --fail-with-body --silent --show-error --retry 3 --retry-delay 10 --max-time 30 "$url"
+
+      - name: Ping Supabase directly (fallback before the API is deployed)
+        if: ${{ vars.FIXRECALL_API_URL == '' }}
+        env:
+          SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "${SUPABASE_URL:-}" ] || [ -z "${SUPABASE_KEY:-}" ]; then
+            echo "::notice::Set the repository variable FIXRECALL_API_URL (or secrets NEXT_PUBLIC_SUPABASE_URL + NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY) to enable the weekly keep-alive ping."
+            exit 0
+          fi
+
+          base="${SUPABASE_URL%/}"
+          curl --fail --silent --show-error --retry 3 --retry-delay 10 --max-time 30 \
+            "$base/auth/v1/health" -H "apikey: $SUPABASE_KEY"
+
+          # Any HTTP response below 500 means PostgREST is reachable. Anonymous
+          # access is denied by RLS on purpose, so a 401 still counts as activity.
+          status="$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 30 \
+            "$base/rest/v1/fixes?select=id&limit=1" \
+            -H "apikey: $SUPABASE_KEY" -H "Authorization: Bearer $SUPABASE_KEY")"
+          echo "PostgREST response: HTTP $status"
+          if [ "$status" -ge 500 ] || [ "$status" -eq 000 ]; then
+            echo "PostgREST health check failed with HTTP $status"
+            exit 1
+          fi

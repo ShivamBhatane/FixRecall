@@ -2,13 +2,13 @@
 
 A Chrome extension that remembers the fixes you find and helps you find them again by meaning.
 
-> **Current status: Phase 5 complete (dashboard, click tracking, search evaluation).**  
+> **Current status: Phase 6 complete (quality and polish — tests, CI, dark mode).**  
 > The `backend` branch contains the fixes CRUD API, meaning-based search with
 > click logging, JSON export and account deletion endpoints, the fix-manager
-> dashboard (`/dashboard`), the settings page (`/settings`), and the search
-> evaluation script (`scripts/evaluate-search.mjs`). The extension side panel
-> lives on the `frontend` branch. Old fixes saved locally in Chrome before
-> Phase 3 are intentionally left untouched.
+> dashboard (`/dashboard`), the settings page (`/settings`), the search
+> evaluation script (`scripts/evaluate-search.mjs`), and the Phase 6 test/CI
+> quality layer. The extension side panel lives on the `frontend` branch. Old
+> fixes saved locally in Chrome before Phase 3 are intentionally left untouched.
 
 ## What lives on this branch
 
@@ -23,6 +23,7 @@ A Chrome extension that remembers the fixes you find and helps you find them aga
 │       │   ├── dashboard/page.tsx        # fix manager: filters, edit, delete
 │       │   ├── settings/page.tsx         # JSON export + delete account
 │       │   └── api/
+│       │       ├── health/route.ts       # public keep-alive / uptime ping
 │       │       ├── me/route.ts           # example protected route
 │       │       ├── export/route.ts       # GET all fixes as a JSON download
 │       │       ├── account/route.ts      # DELETE the signed-in account
@@ -32,9 +33,11 @@ A Chrome extension that remembers the fixes you find and helps you find them aga
 │       │       └── search/
 │       │           ├── route.ts          # POST keyword/vector/hybrid search
 │       │           └── click/route.ts    # POST record a result click
+│       ├── e2e/                          # Playwright dashboard specs + auth helper
 │       ├── components/
 │       │   ├── AppHeader.tsx             # shared Dashboard/Settings header
 │       │   ├── AccountCard.tsx           # signed-in email + sign out
+│       │   ├── ThemeToggle.tsx           # persisted light/dark toggle
 │       │   ├── FixManager.tsx            # fix list, tag/domain filters
 │       │   ├── FixCard.tsx               # one fix, delete confirmation
 │       │   ├── FixEditForm.tsx           # inline edit form
@@ -54,6 +57,7 @@ A Chrome extension that remembers the fixes you find and helps you find them aga
 │       │   ├── fixes/                    # handlers, service, repository, filter, mapping
 │       │   ├── search/                   # handlers, service, repository, ranking, snippets
 │       │   ├── rate-limit.ts             # simple per-user in-memory limiter
+│       │   ├── theme.ts                  # theme resolution + pre-hydration script
 │       │   └── supabase/{config,client,server,proxy,user-client}.ts
 │       ├── proxy.ts                      # refreshes Supabase session cookies
 │       └── .env.example
@@ -61,6 +65,7 @@ A Chrome extension that remembers the fixes you find and helps you find them aga
 │   └── shared/                           # shared Zod schemas + API envelopes
 ├── scripts/
 │   ├── evaluate-search.mjs               # Top-1/Top-3 evaluation for 3 search modes
+│   ├── capture-dashboard-screenshots.mjs # refreshes docs/screenshots with masked data
 │   └── search-eval-fixtures.json         # 30 fixture fixes + 30 queries
 ├── supabase/
 │   ├── migrations/
@@ -69,20 +74,85 @@ A Chrome extension that remembers the fixes you find and helps you find them aga
 │   │   └── 20261225000000_search_functions.sql
 │   └── tests/
 │       └── rls_isolation.sql             # proves account A cannot read account B
-├── docs/phases/
-│   ├── phase-1-extension-skeleton.md
-│   ├── phase-2-database-and-login.md
-│   ├── phase-3-save-and-list-api.md
-│   ├── phase-4-search.md
-│   └── phase-5-dashboard-and-evaluation.md
+├── .github/workflows/
+│   ├── ci.yml                            # format, lint, type-check, tests, build, e2e
+│   └── keep-alive.yml                    # weekly scheduled Supabase ping
+├── docs/
+│   ├── phases/
+│   │   ├── phase-1-extension-skeleton.md
+│   │   ├── phase-2-database-and-login.md
+│   │   ├── phase-3-save-and-list-api.md
+│   │   ├── phase-4-search.md
+│   │   ├── phase-5-dashboard-and-evaluation.md
+│   │   └── phase-6-quality-and-polish.md
+│   └── screenshots/                      # login, dashboard (light/dark), settings
 ├── eslint.config.js
+├── playwright.config.ts
 ├── tsconfig.base.json
+├── PHASE_6.md
 └── package.json
 ```
 
 The dashboard uses **Next.js 16**, **React 19**, **TypeScript**, **Tailwind CSS 4**,
 **Supabase Auth (`@supabase/ssr`)**, **Gemini embeddings**, and **Zod** (in
-`packages/shared`).
+`packages/shared`). Tests use **Vitest** and **Playwright**.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph Chrome["Chrome browser"]
+    Page["Any web page<br/>highlight text + right-click"]
+    Worker["Extension service worker<br/>context menu + page title"]
+    Panel["Side panel (WXT + React)<br/>frontend branch"]
+    Local["chrome.storage.local<br/>session + pending capture"]
+    Page --> Worker --> Local --> Panel
+  end
+
+  subgraph Dashboard["Dashboard (Next.js 16, backend branch)"]
+    UI["/login, /dashboard, /settings"]
+    API["/api/fixes, /api/search,<br/>/api/search/click, /api/export,<br/>/api/account, /api/health"]
+    UI -->|"same-origin fetch + cookie session"| API
+    Panel -->|"Bearer access token"| API
+  end
+
+  subgraph Supabase["Supabase project"]
+    Auth["Auth<br/>Google OAuth, password grant for tests"]
+    DB[("Postgres + RLS<br/>fixes, search_events, pgvector")]
+    SearchFn["SQL search functions<br/>keyword + vector"]
+    Auth -->|"JWT claims / RLS auth.uid()"| DB
+    API --> Auth
+    API --> DB
+    DB --> SearchFn
+  end
+
+  Gemini["Google Gemini API<br/>gemini-embedding-001 (768 dims)"]
+  API -->|"embed on save + query"| Gemini
+  CI["GitHub Actions CI<br/>lint, typecheck, test, build, Playwright"] --> Dashboard
+  KeepAlive["Weekly keep-alive workflow"] --> API
+  Admin["Auth Admin API<br/>delete account only"] -.->|"server-only SUPABASE_SECRET_KEY"| Auth
+  API -.-> Admin
+```
+
+The extension and dashboard share the same Supabase account. The API routes
+verify the Supabase bearer token on every request and create a token-scoped
+Supabase client, so Row Level Security applies to every read and write. Only
+`DELETE /api/account` uses a server-only admin key.
+
+## Screenshots
+
+| Login                                               | Dashboard (light)                                                    |
+| --------------------------------------------------- | -------------------------------------------------------------------- |
+| ![FixRecall login page](docs/screenshots/login.png) | ![FixRecall dashboard in light mode](docs/screenshots/dashboard.png) |
+
+| Dashboard (dark)                                                         | Settings                                                                                 |
+| ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
+| ![FixRecall dashboard in dark mode](docs/screenshots/dashboard-dark.png) | ![FixRecall settings page with export and delete account](docs/screenshots/settings.png) |
+
+Screenshots are captured from the running dashboard by
+`node scripts/capture-dashboard-screenshots.mjs` using the dedicated test
+account, with the email and account ID masked before saving. Refresh them after
+any UI change with the backend running on `http://localhost:3000`.
 
 ## Database design
 
@@ -433,19 +503,152 @@ hybrid beats the keyword-only baseline and ties vector-only. See
 
 See [PHASE_5.md](PHASE_5.md) for the full walkthrough and acceptance checklist.
 
+## Quality and polish (Phase 6)
+
+### Automated test coverage
+
+- **Unit tests (Vitest):** 172 web tests + 20 shared tests cover embedding text
+  chunking (`lib/embeddings/text.test.ts`), Gemini retry/failure handling,
+  search ranking and snippets, Zod fix/search validation, CRUD/search/account
+  handlers and services, CORS, redirect safety, rate limiting, and theme
+  resolution. Run with `npm run test`.
+- **API tests:** route tests for every endpoint, plus
+  `apps/web/app/api/route-security.test.ts`, which checks that all protected
+  routes (`/api/me`, `/api/fixes`, `/api/fixes/[id]`, `/api/search`,
+  `/api/search/click`, `/api/export`, `/api/account`) reject missing and
+  non-Bearer credentials with the shared `401 unauthorized` envelope.
+- **Row Level Security:** `supabase/tests/rls_isolation.sql` proves account A
+  cannot read or modify account B's rows and anonymous access is denied. Run it
+  in the Supabase SQL Editor after creating two test accounts (see Setup).
+- **Playwright dashboard tests:** `apps/web/e2e/dashboard.spec.ts` covers the
+  login screen, persisted light/dark toggle, signed-out redirect, empty-state
+  wording, keyboard skip link, tag/domain filtering, inline edit with reload
+  persistence, delete confirmation, JSON export, and the typed `DELETE`
+  account-deletion guard. Tests create their own fix through the API and remove
+  it afterwards; they never delete the test account.
+- **Health endpoint:** `GET /api/health` is a public, `no-store` keep-alive probe.
+  It pings Supabase Auth `/auth/v1/health` and PostgREST
+  `/rest/v1/fixes?select=id&limit=1` and returns `200` when both are reachable
+  or `503` with `status: "degraded" | "not_configured"`. Unknown/anonymous
+  PostgREST responses (such as RLS `401`) still count as reachable, so no
+  secret key is exposed.
+
+#### Running Playwright locally
+
+`playwright.config.ts` starts `npm run dev` automatically (or reuses a server
+already on `http://localhost:3000`). Locally it drives the installed Google
+Chrome via `channel: 'chrome'`; override with `PLAYWRIGHT_CHANNEL` if needed.
+
+The authenticated specs sign in with Supabase's password grant for a dedicated
+test user and inject the resulting Supabase SSR session cookie. Add these to
+`apps/web/.env.local` (or the shell):
+
+```dotenv
+E2E_EMAIL=e2e@example.com
+E2E_PASSWORD=your-e2e-user-password
+```
+
+`E2E_EMAIL`/`E2E_PASSWORD` fall back to `EVAL_EMAIL`/`EVAL_PASSWORD`, so the
+Phase 5 evaluation user works too; prefer a separate dedicated user for CI.
+Google-only accounts cannot use the password grant. Without these variables the
+authenticated tests self-skip with an explanatory message while the public
+login/theme/redirect checks still run.
+
+```bash
+npm run test:e2e        # runs the Playwright specs
+npx playwright test --ui  # optional interactive runner
+```
+
+### GitHub Actions CI
+
+`.github/workflows/ci.yml` runs on every push and pull request to `main`,
+`backend`, and `frontend`:
+
+1. `npm ci`
+2. `npm run format:check`, `npm run lint`, `npm run typecheck`
+3. `npm run test` (web + shared Vitest suites)
+4. `npm run build`
+5. Installs Playwright Chromium and runs `npm run test:e2e` when
+   `playwright.config.ts` exists (the frontend branch builds the extension, so
+   its workflow skips the dashboard E2E steps)
+6. Uploads the Playwright report on failure as a workflow artifact
+
+Add these repository **Actions secrets** so the authenticated dashboard specs
+run in CI; without them CI stays green but those specs skip:
+
+| Secret                                 | Purpose                                   |
+| -------------------------------------- | ----------------------------------------- |
+| `NEXT_PUBLIC_SUPABASE_URL`             | Supabase project URL (public)             |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Supabase publishable/anon key (public)    |
+| `GEMINI_API_KEY`                       | Server-only Gemini key for the dev server |
+| `E2E_EMAIL`                            | Dedicated email/password test account     |
+| `E2E_PASSWORD`                         | Password for that test account            |
+
+Never commit these values. The CI workflow runs on both `backend` and
+`frontend`; the difference is the checked-out app (dashboard vs extension).
+
+### Weekly keep-alive workflow
+
+Free Supabase projects pause after a week without activity.
+`.github/workflows/keep-alive.yml` runs every Monday at `06:00 UTC` (and on
+manual `workflow_dispatch`):
+
+1. If the repository variable `FIXRECALL_API_URL` is set (for example
+   `https://fixrecall.vercel.app`), it calls `GET <FIXRECALL_API_URL>/api/health`
+   with curl retries. The health route in turn pings Supabase Auth and
+   PostgREST.
+2. If the variable is not set, it falls back to pinging
+   `<NEXT_PUBLIC_SUPABASE_URL>/auth/v1/health` and `/rest/v1/fixes` directly
+   using the repository secrets `NEXT_PUBLIC_SUPABASE_URL` and
+   `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
+3. If neither is configured, the job logs a GitHub Actions notice and exits
+   cleanly without failing.
+
+Set **Settings → Secrets and variables → Actions → Variables** →
+`FIXRECALL_API_URL` once the backend is deployed. No secret values are printed
+in logs.
+
+### UI cleanup, dark mode, and accessibility
+
+- **Dark mode:** `apps/web/lib/theme.ts` resolves a saved `fixrecall-theme`
+  preference (falling back to the OS `prefers-color-scheme`), and
+  `ThemeToggle.tsx` is available in the dashboard/settings header and on the
+  login page. A tiny inline script in `app/layout.tsx` applies the class before
+  hydration so there is no light flash. The palette uses slate/indigo/violet
+  with translucent surfaces rather than a flat grayscale inversion.
+- **UI cleanup:** consistent rounded cards, slate borders, indigo primary
+  actions, compact labeled filters, and clearer state messages across login,
+  dashboard, edit form, and settings.
+- **Empty-state wording:** saved-fixes empty state now explains the three-step
+  path from opening the side panel to saving a fix; no-match and no-search-result
+  states suggest what to try next; empty tag/domain filters offer a one-click
+  **Clear filters**.
+- **Accessibility basics:** skip-to-content link on dashboard/settings,
+  semantic landmarks (`header`, `main`, `nav`, `section`, `article`), labeled
+  form fields and filters, `aria-current` navigation, `aria-labelledby` cards
+  and headings, `role="status"` / `role="alert"` / `role="alertdialog"` live
+  feedback, visible focus rings, cursor and opacity disabled states, and a
+  `prefers-reduced-motion` rule that disables animations.
+- **Design screenshots:** login, dashboard (light + dark), and settings images
+  live in `docs/screenshots/` and are embedded above.
+
+See [PHASE_6.md](PHASE_6.md) for the full walkthrough and acceptance checklist.
+
 ## Scripts
 
-| Command                                   | What it does                                            |
-| ----------------------------------------- | ------------------------------------------------------- |
-| `npm run dev`                             | Start the dashboard at `localhost:3000`                 |
-| `npm run build`                           | Production build of the dashboard                       |
-| `npm run start`                           | Serve the production build                              |
-| `npm run typecheck`                       | Run strict TypeScript checks                            |
-| `npm run lint`                            | Run ESLint                                              |
-| `npm run format`                          | Format files with Prettier                              |
-| `npm run format:check`                    | Check formatting                                        |
-| `npm run test`                            | Run Vitest unit tests                                   |
-| `node scripts/evaluate-search.mjs --seed` | Seed fixtures and evaluate keyword/vector/hybrid search |
+| Command                                          | What it does                                             |
+| ------------------------------------------------ | -------------------------------------------------------- |
+| `npm run dev`                                    | Start the dashboard at `localhost:3000`                  |
+| `npm run build`                                  | Production build of the dashboard                        |
+| `npm run start`                                  | Serve the production build                               |
+| `npm run typecheck`                              | Run strict TypeScript checks                             |
+| `npm run lint`                                   | Run ESLint                                               |
+| `npm run format`                                 | Format files with Prettier                               |
+| `npm run format:check`                           | Check formatting                                         |
+| `npm run test`                                   | Run Vitest unit tests (web + shared)                     |
+| `npm run test:e2e`                               | Run Playwright dashboard tests (auto-starts dev server)  |
+| `node scripts/evaluate-search.mjs --seed`        | Seed fixtures and evaluate keyword/vector/hybrid search  |
+| `node scripts/capture-dashboard-screenshots.mjs` | Refresh `docs/screenshots/` with masked dashboard images |
 
 ## Phase write-ups
 
@@ -454,9 +657,11 @@ See [PHASE_5.md](PHASE_5.md) for the full walkthrough and acceptance checklist.
 - [Phase 3 — Save and list API](docs/phases/phase-3-save-and-list-api.md)
 - [Phase 4 — Meaning-based search](docs/phases/phase-4-search.md)
 - [Phase 5 — Dashboard and evaluation](docs/phases/phase-5-dashboard-and-evaluation.md)
+- [Phase 6 — Quality and polish](docs/phases/phase-6-quality-and-polish.md)
 
 ## Next phase
 
-Phase 6 focuses on quality and polish: broader automated tests, Playwright
-dashboard tests, a GitHub Actions CI pipeline, a scheduled workflow to keep the
-Supabase project awake, and UI/accessibility cleanup including dark mode.
+Phase 7 is launch: write the privacy policy (what is stored, what is sent to
+Gemini, how to delete data), prepare Chrome Web Store permission justifications
+and store screenshots, pay the one-time fee, submit the extension, and share a
+loadable build with 10–20 developers while collecting feedback.
