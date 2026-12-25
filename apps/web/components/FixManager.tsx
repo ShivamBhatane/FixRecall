@@ -11,7 +11,7 @@ import { collectDomainOptions, collectTagOptions, filterFixes } from '@/lib/fixe
 type LoadStatus = 'loading' | 'ready' | 'error';
 
 const selectClass =
-  'mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 shadow-sm outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 sm:w-44';
+  'mt-1 w-full rounded-xl border border-secondary bg-card px-3 py-2 text-sm text-foreground shadow-sm outline-none transition focus:border-dim focus:ring-2 focus:ring-dim/20 sm:w-44';
 
 function describeError(error: unknown, fallback: string): string {
   return error instanceof ApiClientError ? error.message : fallback;
@@ -124,12 +124,12 @@ export function FixManager() {
   if (status === 'loading') {
     return (
       <section
-        className="rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm"
+        className="rounded-2xl border border-secondary bg-card p-8 text-center shadow-sm"
         aria-busy="true"
         aria-live="polite"
       >
-        <p className="text-sm font-medium text-slate-600">Loading your fixes…</p>
-        <p className="mt-1 text-xs text-slate-400">Fetching them from your FixRecall account.</p>
+        <p className="text-sm font-medium text-foreground">Loading your fixes…</p>
+        <p className="mt-1 text-xs text-dim">Fetching them from your FixRecall account.</p>
       </section>
     );
   }
@@ -138,14 +138,14 @@ export function FixManager() {
     return (
       <section
         role="alert"
-        className="rounded-2xl border border-rose-200 bg-rose-50 p-6 text-rose-800 shadow-sm"
+        className="rounded-2xl border border-secondary bg-card/50 p-6 text-foreground shadow-sm"
       >
         <p className="text-sm font-semibold">Could not load your fixes</p>
-        <p className="mt-1 text-xs leading-relaxed text-rose-700">{loadError}</p>
+        <p className="mt-1 text-xs leading-relaxed text-dim/90">{loadError}</p>
         <button
           type="button"
           onClick={() => setReloadToken((token) => token + 1)}
-          className="mt-4 inline-flex items-center rounded-xl bg-rose-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-rose-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 focus-visible:ring-offset-2"
+          className="mt-4 inline-flex items-center rounded-xl bg-secondary px-3.5 py-2 text-xs font-semibold text-foreground shadow-sm transition hover:bg-dim focus:outline-none focus-visible:ring-2 focus-visible:ring-dim focus-visible:ring-offset-2"
         >
           Retry
         </button>
@@ -155,9 +155,9 @@ export function FixManager() {
 
   if (fixes.length === 0) {
     return (
-      <section className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center shadow-sm">
-        <h1 className="text-lg font-bold tracking-tight text-slate-900">No saved fixes yet</h1>
-        <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-slate-500">
+      <section className="rounded-2xl border border-dashed border-secondary bg-card p-10 text-center shadow-sm">
+        <h1 className="text-lg font-bold tracking-tight text-foreground">No saved fixes yet</h1>
+        <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-dim">
           Open the FixRecall side panel in Chrome and save a fix. It will show up here, ready to
           filter, edit, or delete.
         </p>
@@ -171,10 +171,10 @@ export function FixManager() {
 
   return (
     <section className="space-y-4" aria-label="Saved fixes">
-      <div className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex flex-col gap-4 rounded-2xl border border-secondary bg-card p-5 shadow-sm sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-slate-900">Your fixes</h1>
-          <p className="mt-1 text-sm text-slate-500" role="status">
+          <h1 className="text-xl font-bold tracking-tight text-foreground">Your fixes</h1>
+          <p className="mt-1 text-sm text-dim" role="status">
             {summary}
           </p>
         </div>
@@ -182,7 +182,7 @@ export function FixManager() {
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
           <label
             htmlFor="filter-tag"
-            className="text-[11px] font-semibold uppercase tracking-wider text-slate-400"
+            className="text-[11px] font-semibold uppercase tracking-wider text-dim"
           >
             Tag
             <select
@@ -202,7 +202,7 @@ export function FixManager() {
 
           <label
             htmlFor="filter-domain"
-            className="text-[11px] font-semibold uppercase tracking-wider text-slate-400"
+            className="text-[11px] font-semibold uppercase tracking-wider text-dim"
           >
             Domain
             <select
@@ -224,7 +224,7 @@ export function FixManager() {
             <button
               type="button"
               onClick={clearFilters}
-              className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-600 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+              className="inline-flex items-center justify-center rounded-xl border border-secondary bg-card px-3.5 py-2 text-sm font-medium text-foreground shadow-sm transition hover:bg-secondary/50 hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-dim"
             >
               Clear filters
             </button>
@@ -235,7 +235,7 @@ export function FixManager() {
       {notice ? (
         <p
           role="status"
-          className="rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-medium text-emerald-800"
+          className="rounded-xl border border-secondary bg-secondary/40 px-3.5 py-2.5 text-xs font-medium text-foreground"
         >
           {notice}
         </p>
@@ -244,20 +244,20 @@ export function FixManager() {
       {actionError ? (
         <p
           role="alert"
-          className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700"
+          className="rounded-xl border border-secondary bg-secondary/40 px-3.5 py-2.5 text-xs font-medium text-foreground"
         >
           {actionError}
         </p>
       ) : null}
 
       {visibleFixes.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center shadow-sm">
-          <p className="text-sm font-medium text-slate-700">No fixes match these filters.</p>
-          <p className="mt-1 text-xs text-slate-400">Try a different tag or domain.</p>
+        <div className="rounded-2xl border border-dashed border-secondary bg-card p-8 text-center shadow-sm">
+          <p className="text-sm font-medium text-dim/90">No fixes match these filters.</p>
+          <p className="mt-1 text-xs text-dim">Try a different tag or domain.</p>
           <button
             type="button"
             onClick={clearFilters}
-            className="mt-4 inline-flex items-center rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-600 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+            className="mt-4 inline-flex items-center rounded-xl border border-secondary bg-card px-3.5 py-2 text-xs font-semibold text-dim shadow-sm transition hover:bg-secondary/50 hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-dim"
           >
             Clear filters
           </button>

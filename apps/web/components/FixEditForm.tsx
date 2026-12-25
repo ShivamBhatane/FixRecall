@@ -14,7 +14,7 @@ interface FixEditFormProps {
 }
 
 const inputClass =
-  'w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100';
+  'w-full rounded-xl border border-secondary bg-card px-3 py-2 text-sm text-foreground shadow-sm outline-none transition placeholder:text-dim/60 focus:border-dim focus:ring-2 focus:ring-dim/20';
 
 function describeError(error: unknown): { message: string; details: string[] } {
   if (error instanceof ApiClientError) {
@@ -66,18 +66,18 @@ export function FixEditForm({ fix, onCancel, onSaved }: FixEditFormProps) {
   return (
     <form onSubmit={(event) => void handleSubmit(event)} className="space-y-4" noValidate>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-base font-semibold tracking-tight text-slate-900">Edit fix</h2>
-        <span className="text-xs text-slate-400">Changes are saved to your account</span>
+        <h2 className="text-base font-semibold tracking-tight text-foreground">Edit fix</h2>
+        <span className="text-xs text-dim">Changes are saved to your account</span>
       </div>
 
       {errorMessage ? (
         <div
           role="alert"
-          className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-3 text-xs leading-relaxed text-rose-700"
+          className="rounded-xl border border-secondary bg-secondary/40 px-3.5 py-3 text-xs leading-relaxed text-foreground"
         >
           <p className="font-semibold">{errorMessage}</p>
           {errorDetails.length > 0 ? (
-            <ul className="mt-1.5 list-disc space-y-0.5 pl-4">
+            <ul className="mt-1.5 list-disc space-y-0.5 pl-4 text-dim/90">
               {errorDetails.map((detail) => (
                 <li key={detail}>{detail}</li>
               ))}
@@ -87,10 +87,7 @@ export function FixEditForm({ fix, onCancel, onSaved }: FixEditFormProps) {
       ) : null}
 
       <div>
-        <label
-          htmlFor={`edit-title-${fix.id}`}
-          className="block text-xs font-semibold text-slate-600"
-        >
+        <label htmlFor={`edit-title-${fix.id}`} className="block text-xs font-semibold text-dim">
           Title
         </label>
         <input
@@ -105,10 +102,7 @@ export function FixEditForm({ fix, onCancel, onSaved }: FixEditFormProps) {
       </div>
 
       <div>
-        <label
-          htmlFor={`edit-error-${fix.id}`}
-          className="block text-xs font-semibold text-slate-600"
-        >
+        <label htmlFor={`edit-error-${fix.id}`} className="block text-xs font-semibold text-dim">
           Error text
         </label>
         <textarea
@@ -122,10 +116,7 @@ export function FixEditForm({ fix, onCancel, onSaved }: FixEditFormProps) {
       </div>
 
       <div>
-        <label
-          htmlFor={`edit-solution-${fix.id}`}
-          className="block text-xs font-semibold text-slate-600"
-        >
+        <label htmlFor={`edit-solution-${fix.id}`} className="block text-xs font-semibold text-dim">
           Solution
         </label>
         <textarea
@@ -139,10 +130,7 @@ export function FixEditForm({ fix, onCancel, onSaved }: FixEditFormProps) {
       </div>
 
       <div>
-        <label
-          htmlFor={`edit-note-${fix.id}`}
-          className="block text-xs font-semibold text-slate-600"
-        >
+        <label htmlFor={`edit-note-${fix.id}`} className="block text-xs font-semibold text-dim">
           Note
         </label>
         <textarea
@@ -157,10 +145,7 @@ export function FixEditForm({ fix, onCancel, onSaved }: FixEditFormProps) {
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
-          <label
-            htmlFor={`edit-source-${fix.id}`}
-            className="block text-xs font-semibold text-slate-600"
-          >
+          <label htmlFor={`edit-source-${fix.id}`} className="block text-xs font-semibold text-dim">
             Source URL
           </label>
           <input
@@ -173,10 +158,7 @@ export function FixEditForm({ fix, onCancel, onSaved }: FixEditFormProps) {
           />
         </div>
         <div>
-          <label
-            htmlFor={`edit-tags-${fix.id}`}
-            className="block text-xs font-semibold text-slate-600"
-          >
+          <label htmlFor={`edit-tags-${fix.id}`} className="block text-xs font-semibold text-dim">
             Tags
           </label>
           <input
@@ -187,7 +169,7 @@ export function FixEditForm({ fix, onCancel, onSaved }: FixEditFormProps) {
             placeholder="cors, http, localhost"
             className={`mt-1 ${inputClass}`}
           />
-          <p className="mt-1 text-[11px] text-slate-400">
+          <p className="mt-1 text-[11px] text-dim/60">
             Comma-separated, up to {MAX_TAGS} tags, {MAX_TAG_LENGTH} characters each.
           </p>
         </div>
@@ -197,7 +179,7 @@ export function FixEditForm({ fix, onCancel, onSaved }: FixEditFormProps) {
         <button
           type="submit"
           disabled={saving}
-          className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+          className="inline-flex items-center gap-2 rounded-xl bg-secondary px-4 py-2 text-sm font-semibold text-foreground shadow-sm transition hover:bg-dim focus:outline-none focus-visible:ring-2 focus-visible:ring-dim focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {saving ? 'Saving…' : 'Save changes'}
         </button>
@@ -205,7 +187,7 @@ export function FixEditForm({ fix, onCancel, onSaved }: FixEditFormProps) {
           type="button"
           onClick={onCancel}
           disabled={saving}
-          className="inline-flex items-center rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-600 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 disabled:cursor-not-allowed disabled:opacity-60"
+          className="inline-flex items-center rounded-xl border border-secondary bg-card px-4 py-2 text-sm font-medium text-dim shadow-sm transition hover:bg-secondary/50 hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-dim disabled:cursor-not-allowed disabled:opacity-60"
         >
           Cancel
         </button>

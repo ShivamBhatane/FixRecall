@@ -39,18 +39,18 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   }
 
   return (
-    <main className="relative flex min-h-screen items-center justify-center overflow-hidden px-4 py-10">
+    <main className="relative flex min-h-screen items-center justify-center overflow-hidden px-4 py-10 bg-background">
       <div
-        className="pointer-events-none absolute -left-24 top-[-6rem] h-80 w-80 rounded-full bg-indigo-200/50 blur-3xl"
+        className="pointer-events-none absolute -left-24 top-[-6rem] h-80 w-80 rounded-full bg-secondary/20 blur-3xl"
         aria-hidden="true"
       />
       <div
-        className="pointer-events-none absolute -right-24 bottom-[-8rem] h-96 w-96 rounded-full bg-fuchsia-200/40 blur-3xl"
+        className="pointer-events-none absolute -right-24 bottom-[-8rem] h-96 w-96 rounded-full bg-dim/20 blur-3xl"
         aria-hidden="true"
       />
       <div className="relative w-full max-w-5xl">
         <div className="mb-6 flex items-center justify-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white shadow-sm">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-secondary text-foreground shadow-sm">
             <svg viewBox="0 0 24 24" fill="none" className="h-5 w-5" aria-hidden="true">
               <path
                 d="M7 4.75h7.25a2.5 2.5 0 0 1 2.5 2.5v11.5L12 15.6l-4.75 3.15V4.75Z"
@@ -67,21 +67,21 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
               />
             </svg>
           </div>
-          <span className="text-lg font-bold tracking-tight text-slate-900">FixRecall</span>
+          <span className="text-lg font-bold tracking-tight text-foreground">FixRecall</span>
         </div>
 
-        <div className="grid items-stretch gap-6 rounded-3xl border border-slate-200/80 bg-white/70 p-3 shadow-2xl shadow-slate-900/5 backdrop-blur sm:p-4 lg:grid-cols-[1.05fr_1fr]">
-          <section className="relative hidden overflow-hidden rounded-2xl bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-600 p-8 text-white lg:flex lg:flex-col lg:justify-between">
+        <div className="grid items-stretch gap-6 rounded-3xl border border-secondary bg-card p-3 shadow-2xl sm:p-4 lg:grid-cols-[1.05fr_1fr]">
+          <section className="relative hidden overflow-hidden rounded-2xl bg-card p-8 text-foreground lg:flex lg:flex-col lg:justify-between">
             <div
-              className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-white/15 blur-2xl"
+              className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-secondary/20 blur-2xl"
               aria-hidden="true"
             />
             <div
-              className="pointer-events-none absolute -bottom-20 -left-10 h-64 w-64 rounded-full bg-fuchsia-400/25 blur-3xl"
+              className="pointer-events-none absolute -bottom-20 -left-10 h-64 w-64 rounded-full bg-dim/25 blur-3xl"
               aria-hidden="true"
             />
             <div className="relative">
-              <span className="inline-flex items-center rounded-full bg-white/15 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider ring-1 ring-white/25">
+              <span className="inline-flex items-center rounded-full bg-secondary/30 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider ring-1 ring-dim">
                 FixRecall account
               </span>
               <h2 className="mt-5 text-3xl font-bold leading-tight tracking-tight">
@@ -89,7 +89,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
                 <br />
                 Find it when it matters.
               </h2>
-              <p className="mt-4 max-w-sm text-sm leading-relaxed text-indigo-100">
+              <p className="mt-4 max-w-sm text-sm leading-relaxed text-dim">
                 Save the error messages and solutions you run into while working on the web, then
                 search them again in plain language.
               </p>
@@ -97,34 +97,34 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
 
             <div className="relative mt-10 space-y-4">
               <div className="flex items-start gap-3">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/20">
-                  <span className="text-sm font-semibold">1</span>
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-secondary ring-1 ring-dim">
+                  <span className="text-sm font-semibold text-foreground">1</span>
                 </div>
                 <div>
-                  <p className="text-sm font-semibold">Capture in the extension</p>
-                  <p className="mt-0.5 text-xs text-indigo-100">
+                  <p className="text-sm font-semibold text-foreground">Capture in the extension</p>
+                  <p className="mt-0.5 text-xs text-dim">
                     Highlight an error, right-click, and save the fix.
                   </p>
                 </div>
               </div>
               <div className="flex items-start gap-3">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/20">
-                  <span className="text-sm font-semibold">2</span>
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-secondary ring-1 ring-dim">
+                  <span className="text-sm font-semibold text-foreground">2</span>
                 </div>
                 <div>
-                  <p className="text-sm font-semibold">Keep one account</p>
-                  <p className="mt-0.5 text-xs text-indigo-100">
+                  <p className="text-sm font-semibold text-foreground">Keep one account</p>
+                  <p className="mt-0.5 text-xs text-dim">
                     The same Google login works in the side panel and here.
                   </p>
                 </div>
               </div>
               <div className="flex items-start gap-3">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/20">
-                  <span className="text-sm font-semibold">3</span>
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-secondary ring-1 ring-dim">
+                  <span className="text-sm font-semibold text-foreground">3</span>
                 </div>
                 <div>
-                  <p className="text-sm font-semibold">Private by default</p>
-                  <p className="mt-0.5 text-xs text-indigo-100">
+                  <p className="text-sm font-semibold text-foreground">Private by default</p>
+                  <p className="mt-0.5 text-xs text-dim">
                     Database rules keep every row tied to its owner.
                   </p>
                 </div>
@@ -142,7 +142,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
           </div>
         </div>
 
-        <p className="mt-6 text-center text-xs text-slate-400">FixRecall dashboard</p>
+        <p className="mt-6 text-center text-xs text-dim">FixRecall dashboard</p>
       </div>
     </main>
   );

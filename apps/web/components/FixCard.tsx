@@ -38,20 +38,20 @@ export function FixCard({
 }: FixCardProps) {
   if (editing) {
     return (
-      <article className="rounded-2xl border border-indigo-200 bg-white p-5 shadow-sm">
+      <article className="rounded-2xl border border-secondary bg-card p-5 shadow-sm ring-1 ring-dim">
         <FixEditForm fix={fix} onCancel={onCancelEdit} onSaved={onSaved} />
       </article>
     );
   }
 
   return (
-    <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+    <article className="rounded-2xl border border-secondary bg-card p-5 shadow-sm">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="break-words text-base font-semibold tracking-tight text-slate-900">
+          <h2 className="break-words text-base font-semibold tracking-tight text-foreground">
             {fix.title}
           </h2>
-          <p className="mt-1 text-xs text-slate-400">
+          <p className="mt-1 text-xs text-dim">
             Saved {formatDate(fix.createdAt)}
             {fix.sourceDomain ? ` · ${fix.sourceDomain}` : ''}
           </p>
@@ -61,7 +61,7 @@ export function FixCard({
             type="button"
             onClick={onEdit}
             disabled={pendingDelete || deleting}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-secondary bg-secondary px-2.5 py-1.5 text-xs font-medium text-foreground shadow-sm transition hover:bg-dim hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-dim disabled:cursor-not-allowed disabled:opacity-50"
           >
             <PencilIcon className="h-3.5 w-3.5" />
             Edit
@@ -70,7 +70,7 @@ export function FixCard({
             type="button"
             onClick={onRequestDelete}
             disabled={pendingDelete || deleting}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 shadow-sm transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-secondary bg-secondary px-2.5 py-1.5 text-xs font-medium text-foreground shadow-sm transition hover:bg-dim hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-dim disabled:cursor-not-allowed disabled:opacity-50"
           >
             <TrashIcon className="h-3.5 w-3.5" />
             Delete
@@ -83,7 +83,7 @@ export function FixCard({
           {fix.tags.map((tag) => (
             <li
               key={tag}
-              className="rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-medium text-indigo-700 ring-1 ring-indigo-100"
+              className="rounded-full bg-secondary px-2 py-0.5 text-[11px] font-medium text-foreground ring-1 ring-dim/50"
             >
               #{tag}
             </li>
@@ -93,10 +93,8 @@ export function FixCard({
 
       {fix.errorText ? (
         <section className="mt-4">
-          <h3 className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-            Error
-          </h3>
-          <p className="mt-1.5 whitespace-pre-wrap break-words rounded-xl bg-rose-50/70 p-3 font-mono text-xs leading-relaxed text-rose-900">
+          <h3 className="text-[11px] font-semibold uppercase tracking-wider text-dim">Error</h3>
+          <p className="mt-1.5 whitespace-pre-wrap break-words rounded-xl bg-secondary/30 p-3 font-mono text-xs leading-relaxed text-foreground">
             {fix.errorText}
           </p>
         </section>
@@ -104,10 +102,8 @@ export function FixCard({
 
       {fix.solutionText ? (
         <section className="mt-4">
-          <h3 className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-            Solution
-          </h3>
-          <p className="mt-1.5 whitespace-pre-wrap break-words rounded-xl bg-emerald-50/60 p-3 text-sm leading-relaxed text-slate-800">
+          <h3 className="text-[11px] font-semibold uppercase tracking-wider text-dim">Solution</h3>
+          <p className="mt-1.5 whitespace-pre-wrap break-words rounded-xl bg-card/50 p-3 text-xs leading-relaxed text-foreground">
             {fix.solutionText}
           </p>
         </section>
@@ -115,10 +111,8 @@ export function FixCard({
 
       {fix.note ? (
         <section className="mt-4">
-          <h3 className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-            Note
-          </h3>
-          <p className="mt-1.5 whitespace-pre-wrap break-words rounded-xl bg-slate-50 p-3 text-sm leading-relaxed text-slate-600">
+          <h3 className="text-[11px] font-semibold uppercase tracking-wider text-dim">Note</h3>
+          <p className="mt-1.5 whitespace-pre-wrap break-words rounded-xl bg-secondary/30 p-3 text-xs leading-relaxed text-dim/80">
             {fix.note}
           </p>
         </section>
@@ -130,7 +124,7 @@ export function FixCard({
             href={fix.sourceUrl}
             target="_blank"
             rel="noreferrer"
-            className="text-xs font-medium text-indigo-600 underline-offset-2 hover:text-indigo-800 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+            className="text-xs font-medium text-dim underline-offset-2 hover:text-foreground hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-dim"
           >
             Open source ↗
           </a>
@@ -141,9 +135,9 @@ export function FixCard({
         <div
           role="alertdialog"
           aria-label={`Confirm deleting ${fix.title}`}
-          className="mt-4 flex flex-col gap-3 rounded-xl border border-rose-200 bg-rose-50 p-4 sm:flex-row sm:items-center sm:justify-between"
+          className="mt-4 flex flex-col gap-3 rounded-xl border border-secondary bg-card/50 p-4 sm:flex-row sm:items-center sm:justify-between"
         >
-          <p className="text-sm text-rose-800">
+          <p className="text-sm text-foreground">
             Delete &ldquo;{fix.title}&rdquo;? This cannot be undone.
           </p>
           <div className="flex shrink-0 items-center gap-2">
@@ -151,7 +145,7 @@ export function FixCard({
               type="button"
               onClick={onCancelDelete}
               disabled={deleting}
-              className="rounded-lg border border-rose-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 shadow-sm transition hover:bg-rose-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 disabled:cursor-not-allowed disabled:opacity-60"
+              className="rounded-lg border border-secondary bg-card px-3 py-1.5 text-xs font-medium text-dim shadow-sm transition hover:bg-secondary/50 hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-dim disabled:cursor-not-allowed disabled:opacity-60"
             >
               Cancel
             </button>
@@ -159,7 +153,7 @@ export function FixCard({
               type="button"
               onClick={onConfirmDelete}
               disabled={deleting}
-              className="rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-rose-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+              className="rounded-lg bg-secondary px-3 py-1.5 text-xs font-semibold text-foreground shadow-sm transition hover:bg-dim hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-dim focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {deleting ? 'Deleting…' : 'Delete fix'}
             </button>

@@ -48,9 +48,9 @@ export function LoginPanel({
   }
 
   return (
-    <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl shadow-slate-900/5 sm:p-8">
+    <div className="w-full max-w-md rounded-2xl border border-secondary bg-card p-6 shadow-xl sm:p-8">
       <div className="flex flex-col items-center text-center">
-        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600 ring-1 ring-indigo-100">
+        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-secondary text-foreground ring-1 ring-dim">
           <span className="sr-only">FixRecall</span>
           <svg viewBox="0 0 24 24" fill="none" className="h-7 w-7" aria-hidden="true">
             <path
@@ -68,10 +68,10 @@ export function LoginPanel({
             />
           </svg>
         </div>
-        <h1 className="mt-4 text-2xl font-bold tracking-tight text-slate-900">
+        <h1 className="mt-4 text-2xl font-bold tracking-tight text-foreground">
           Sign in to FixRecall
         </h1>
-        <p className="mt-2 max-w-sm text-sm leading-relaxed text-slate-500">
+        <p className="mt-2 max-w-sm text-sm leading-relaxed text-dim">
           Use the same Google account as the extension. One account keeps your fixes connected
           across the side panel and dashboard.
         </p>
@@ -80,15 +80,15 @@ export function LoginPanel({
       {!configured ? (
         <div
           role="alert"
-          className="mt-6 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs leading-relaxed text-amber-900"
+          className="mt-6 rounded-xl border border-secondary bg-secondary/40 p-3.5 text-xs leading-relaxed text-foreground"
         >
           <p className="font-semibold">Supabase is not configured yet</p>
           <p className="mt-1">
-            Copy <code className="rounded bg-amber-100 px-1 py-0.5">apps/web/.env.example</code> to{' '}
-            <code className="rounded bg-amber-100 px-1 py-0.5">apps/web/.env.local</code> and fill
-            in <code className="rounded bg-amber-100 px-1 py-0.5">NEXT_PUBLIC_SUPABASE_URL</code>{' '}
+            Copy <code className="rounded bg-secondary px-1 py-0.5">apps/web/.env.example</code> to{' '}
+            <code className="rounded bg-secondary px-1 py-0.5">apps/web/.env.local</code> and fill
+            in <code className="rounded bg-secondary px-1 py-0.5">NEXT_PUBLIC_SUPABASE_URL</code>{' '}
             and{' '}
-            <code className="rounded bg-amber-100 px-1 py-0.5">
+            <code className="rounded bg-secondary px-1 py-0.5">
               NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
             </code>
             , then restart the dashboard.
@@ -99,7 +99,7 @@ export function LoginPanel({
       {initialNotice ? (
         <div
           role="status"
-          className="mt-5 flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-3 text-xs leading-relaxed text-emerald-800"
+          className="mt-5 flex items-start gap-2.5 rounded-xl border border-secondary bg-secondary/40 px-3.5 py-3 text-xs leading-relaxed text-foreground"
         >
           <CheckCircleIcon className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{initialNotice}</span>
@@ -109,9 +109,9 @@ export function LoginPanel({
       {error ? (
         <div
           role="alert"
-          className="mt-5 flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-3 text-xs leading-relaxed text-rose-700"
+          className="mt-5 flex items-start gap-2.5 rounded-xl border border-secondary bg-secondary/40 px-3.5 py-3 text-xs leading-relaxed text-foreground"
         >
-          <AlertCircleIcon className="mt-0.5 h-4 w-4 shrink-0" />
+          <AlertCircleIcon className="mt-0.5 h-4 w-4 shrink-0 text-dim" />
           <span>{error}</span>
         </div>
       ) : null}
@@ -122,23 +122,23 @@ export function LoginPanel({
           void handleGoogleSignIn();
         }}
         disabled={pending || !configured}
-        className="mt-6 inline-flex w-full items-center justify-center gap-2.5 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+        className="mt-6 inline-flex w-full items-center justify-center gap-2.5 rounded-xl border border-secondary bg-secondary px-4 py-3 text-sm font-semibold text-foreground shadow-sm transition hover:bg-dim focus:outline-none focus-visible:ring-2 focus-visible:ring-dim focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
       >
         <GoogleIcon className="h-4.5 w-4.5" />
         {pending ? 'Opening Google…' : 'Continue with Google'}
       </button>
 
-      <ul className="mt-6 space-y-2.5 border-t border-slate-100 pt-5 text-xs text-slate-500">
+      <ul className="mt-6 space-y-2.5 border-t border-secondary/30 pt-5 text-xs text-dim">
         <li className="flex items-start gap-2.5">
-          <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-indigo-500" />
+          <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-secondary" />
           No passwords to remember — Google handles sign-in.
         </li>
         <li className="flex items-start gap-2.5">
-          <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-indigo-500" />
+          <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-secondary" />
           Your browser receives a Supabase session cookie; the server verifies it on every request.
         </li>
         <li className="flex items-start gap-2.5">
-          <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-indigo-500" />
+          <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-secondary" />
           Row Level Security means each account can only read its own rows.
         </li>
       </ul>
