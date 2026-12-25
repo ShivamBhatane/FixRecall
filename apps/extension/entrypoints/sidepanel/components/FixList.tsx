@@ -12,12 +12,12 @@ interface FixListProps {
 
 function EmptyState() {
   return (
-    <div className="rounded-2xl border border-dashed border-secondary bg-card/50 px-4 py-7 text-center">
-      <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-secondary text-foreground">
+    <div className="rounded-2xl border border-dashed border-slate-300 bg-white/70 px-4 py-7 text-center">
+      <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-indigo-50 text-indigo-500">
         <InboxIcon className="h-5 w-5" />
       </div>
-      <h3 className="mt-3 text-sm font-semibold text-foreground">No fixes saved yet</h3>
-      <p className="mx-auto mt-1 max-w-xs text-xs leading-relaxed text-dim">
+      <h3 className="mt-3 text-sm font-semibold text-slate-800">No fixes saved yet</h3>
+      <p className="mx-auto mt-1 max-w-xs text-xs leading-relaxed text-slate-500">
         Highlight text on any page, right-click it, and choose &quot;Save to FixRecall&quot;. Or
         fill in the form above anytime. Fixes you save are synced to your account.
       </p>
@@ -29,17 +29,17 @@ function LoadErrorState({ message, onRetry }: { message: string; onRetry: () => 
   return (
     <div
       role="alert"
-      className="rounded-2xl border border-secondary bg-secondary/40 px-4 py-6 text-center"
+      className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-6 text-center"
     >
-      <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-secondary text-foreground">
+      <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-rose-100 text-rose-500">
         <AlertCircleIcon className="h-5 w-5" />
       </div>
-      <h3 className="mt-3 text-sm font-semibold text-foreground">Could not load your fixes</h3>
-      <p className="mx-auto mt-1 max-w-xs text-xs leading-relaxed text-dim/90">{message}</p>
+      <h3 className="mt-3 text-sm font-semibold text-rose-800">Could not load your fixes</h3>
+      <p className="mx-auto mt-1 max-w-xs text-xs leading-relaxed text-rose-600">{message}</p>
       <button
         type="button"
         onClick={onRetry}
-        className="mt-3 inline-flex items-center justify-center rounded-lg bg-secondary px-3.5 py-1.5 text-xs font-semibold text-foreground shadow-sm transition hover:bg-dim focus:outline-none focus-visible:ring-2 focus-visible:ring-dim focus-visible:ring-offset-2"
+        className="mt-3 inline-flex items-center justify-center rounded-lg bg-rose-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-rose-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 focus-visible:ring-offset-2"
       >
         Retry
       </button>
@@ -51,16 +51,16 @@ function FixCard({ fix }: { fix: Fix }) {
   const domain = fix.sourceDomain || getSourceDomain(fix.sourceUrl);
 
   return (
-    <article className="rounded-xl border border-secondary bg-card p-3.5 shadow-sm transition hover:border-dim hover:shadow-md">
-      <h3 className="text-sm font-semibold leading-snug text-foreground">{fix.title}</h3>
+    <article className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm transition hover:border-indigo-200 hover:shadow-md">
+      <h3 className="text-sm font-semibold leading-snug text-slate-900">{fix.title}</h3>
 
-      <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-dim">
+      <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-slate-500">
         {fix.sourceUrl ? (
           <a
             href={fix.sourceUrl}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1 font-medium text-dim hover:text-foreground hover:underline"
+            className="inline-flex items-center gap-1 font-medium text-indigo-600 hover:text-indigo-700 hover:underline"
           >
             {domain || 'Source'}
             <ExternalLinkIcon className="h-3 w-3" />
@@ -73,10 +73,10 @@ function FixCard({ fix }: { fix: Fix }) {
       </div>
 
       {fix.errorText ? (
-        <div className="mt-3 rounded-lg bg-secondary/40 px-2.5 py-2">
-          <p className="text-[10px] font-semibold uppercase tracking-wide text-dim">Error</p>
+        <div className="mt-3 rounded-lg bg-rose-50/70 px-2.5 py-2">
+          <p className="text-[10px] font-semibold uppercase tracking-wide text-rose-500">Error</p>
           <p
-            className="mt-0.5 whitespace-pre-wrap break-words text-xs leading-relaxed text-foreground"
+            className="mt-0.5 whitespace-pre-wrap break-words text-xs leading-relaxed text-slate-700"
             title={fix.errorText}
           >
             {getExcerpt(fix.errorText, 220)}
@@ -85,10 +85,10 @@ function FixCard({ fix }: { fix: Fix }) {
       ) : null}
 
       {fix.solutionText ? (
-        <div className="mt-2 rounded-lg bg-secondary/40 px-2.5 py-2">
-          <p className="text-[10px] font-semibold uppercase tracking-wide text-dim">Fix</p>
+        <div className="mt-2 rounded-lg bg-emerald-50/70 px-2.5 py-2">
+          <p className="text-[10px] font-semibold uppercase tracking-wide text-emerald-600">Fix</p>
           <p
-            className="mt-0.5 whitespace-pre-wrap break-words text-xs leading-relaxed text-foreground"
+            className="mt-0.5 whitespace-pre-wrap break-words text-xs leading-relaxed text-slate-700"
             title={fix.solutionText}
           >
             {getExcerpt(fix.solutionText, 260)}
@@ -97,8 +97,8 @@ function FixCard({ fix }: { fix: Fix }) {
       ) : null}
 
       {fix.note ? (
-        <p className="mt-2 text-xs leading-relaxed text-dim/90">
-          <span className="font-semibold text-dim">Note:</span> {fix.note}
+        <p className="mt-2 text-xs leading-relaxed text-slate-600">
+          <span className="font-semibold text-slate-700">Note:</span> {fix.note}
         </p>
       ) : null}
 
@@ -107,7 +107,7 @@ function FixCard({ fix }: { fix: Fix }) {
           {fix.tags.map((tag) => (
             <li
               key={tag}
-              className="rounded-full bg-secondary px-2 py-0.5 text-[10px] font-medium text-foreground ring-1 ring-dim/50"
+              className="rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-medium text-indigo-700"
             >
               #{tag}
             </li>
@@ -123,20 +123,20 @@ export function FixList({ fixes, loading, error, onRetry }: FixListProps) {
     <section aria-labelledby="saved-fixes-heading" className="space-y-3">
       <div className="flex items-end justify-between gap-2 px-0.5">
         <div>
-          <h2 id="saved-fixes-heading" className="text-sm font-semibold text-foreground">
+          <h2 id="saved-fixes-heading" className="text-sm font-semibold text-slate-900">
             Saved fixes
           </h2>
-          <p className="text-xs text-dim">Synced to your Google account.</p>
+          <p className="text-xs text-slate-500">Synced to your Google account.</p>
         </div>
-        <span className="rounded-full bg-secondary px-2 py-0.5 text-[11px] font-semibold text-foreground">
+        <span className="rounded-full bg-slate-200/80 px-2 py-0.5 text-[11px] font-semibold text-slate-700">
           {fixes.length}
         </span>
       </div>
 
       {loading ? (
-        <div className="flex items-center justify-center gap-2.5 rounded-xl border border-secondary bg-card px-4 py-5 text-xs text-dim">
+        <div className="flex items-center justify-center gap-2.5 rounded-xl border border-slate-200 bg-white px-4 py-5 text-xs text-slate-500">
           <span
-            className="h-4 w-4 animate-spin rounded-full border-2 border-dim border-t-foreground"
+            className="h-4 w-4 animate-spin rounded-full border-2 border-indigo-200 border-t-indigo-600"
             aria-hidden="true"
           />
           Loading saved fixes…

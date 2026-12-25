@@ -22,11 +22,11 @@ interface SaveFormProps {
 }
 
 const baseFieldClass =
-  'w-full rounded-lg border bg-card px-3 py-2 text-sm text-foreground shadow-sm outline-none transition placeholder:text-dim/60 focus:border-dim focus:ring-2 focus:ring-dim/20';
+  'w-full rounded-lg border bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100';
 
 function fieldClass(hasError: boolean): string {
   return `${baseFieldClass} ${
-    hasError ? 'border-dim focus:border-dim focus:ring-dim/20' : 'border-secondary'
+    hasError ? 'border-rose-300 focus:border-rose-400 focus:ring-rose-100' : 'border-slate-200'
   }`;
 }
 
@@ -39,8 +39,8 @@ interface FieldLabelProps {
 function FieldLabel({ htmlFor, children, hint }: FieldLabelProps) {
   return (
     <label htmlFor={htmlFor} className="block">
-      <span className="text-xs font-semibold text-dim">{children}</span>
-      {hint ? <span className="ml-1.5 text-[11px] font-normal text-dim/60">{hint}</span> : null}
+      <span className="text-xs font-semibold text-slate-700">{children}</span>
+      {hint ? <span className="ml-1.5 text-[11px] font-normal text-slate-400">{hint}</span> : null}
     </label>
   );
 }
@@ -49,7 +49,7 @@ function FieldError({ id, message }: { id: string; message?: string }) {
   if (!message) return null;
 
   return (
-    <p id={id} className="mt-1 text-[11px] font-medium text-dim/90">
+    <p id={id} className="mt-1 text-[11px] font-medium text-rose-600">
       {message}
     </p>
   );
@@ -74,28 +74,28 @@ export function SaveForm({
   return (
     <section
       aria-labelledby="save-form-heading"
-      className="rounded-2xl border border-secondary bg-card p-4 shadow-sm"
+      className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
     >
       <div className="mb-3 flex items-start justify-between gap-3">
         <div>
-          <h2 id="save-form-heading" className="text-sm font-semibold text-foreground">
+          <h2 id="save-form-heading" className="text-sm font-semibold text-slate-900">
             Save a fix
           </h2>
-          <p className="mt-0.5 text-xs text-dim">
+          <p className="mt-0.5 text-xs text-slate-500">
             Capture the error, the solution, and how you found it.
           </p>
         </div>
-        <span className="shrink-0 rounded-full bg-secondary px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-foreground">
+        <span className="shrink-0 rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-indigo-600">
           Synced
         </span>
       </div>
 
       {captured ? (
-        <div className="mb-4 flex items-start gap-2.5 rounded-xl border border-secondary bg-secondary/40 px-3 py-2.5 text-xs text-foreground">
-          <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-secondary" aria-hidden="true" />
+        <div className="mb-4 flex items-start gap-2.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-2.5 text-xs text-indigo-900">
+          <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-indigo-500" aria-hidden="true" />
           <div className="min-w-0 flex-1">
-            <p className="font-semibold text-foreground">Selection captured</p>
-            <p className="mt-0.5 truncate text-dim">
+            <p className="font-semibold">Selection captured</p>
+            <p className="mt-0.5 truncate text-indigo-700">
               {captured.sourceDomain || 'This page'} · prefilled below
             </p>
           </div>
@@ -103,7 +103,7 @@ export function SaveForm({
             type="button"
             onClick={onDismissCapture}
             aria-label="Dismiss captured selection"
-            className="rounded-md p-1 text-dim transition hover:bg-secondary hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-dim"
+            className="rounded-md p-1 text-indigo-500 transition hover:bg-indigo-100 hover:text-indigo-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
           >
             <XIcon className="h-3.5 w-3.5" />
           </button>
@@ -222,7 +222,7 @@ export function SaveForm({
           <button
             type="submit"
             disabled={saving}
-            className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-secondary px-3 py-2.5 text-sm font-semibold text-foreground shadow-sm transition hover:bg-dim focus:outline-none focus-visible:ring-2 focus-visible:ring-dim focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-indigo-600 px-3 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
           >
             <SaveIcon className="h-4 w-4" />
             {saving ? 'Saving…' : 'Save fix'}
@@ -231,7 +231,7 @@ export function SaveForm({
             type="button"
             onClick={onClear}
             disabled={saving}
-            className="rounded-lg border border-secondary bg-card px-3 py-2.5 text-sm font-medium text-dim transition hover:bg-secondary hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-dim focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+            className="rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
           >
             Clear
           </button>
@@ -240,12 +240,16 @@ export function SaveForm({
         {status ? (
           <div
             role={status.kind === 'error' ? 'alert' : 'status'}
-            className={`flex items-start gap-2 rounded-lg border border-secondary bg-secondary/40 px-3 py-2 text-xs text-foreground`}
+            className={`flex items-start gap-2 rounded-lg border px-3 py-2 text-xs ${
+              status.kind === 'success'
+                ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                : 'border-rose-200 bg-rose-50 text-rose-700'
+            }`}
           >
             {status.kind === 'success' ? (
               <CheckCircleIcon className="mt-0.5 h-4 w-4 shrink-0" />
             ) : (
-              <AlertCircleIcon className="mt-0.5 h-4 w-4 shrink-0 text-dim" />
+              <AlertCircleIcon className="mt-0.5 h-4 w-4 shrink-0" />
             )}
             <span>{status.message}</span>
           </div>
