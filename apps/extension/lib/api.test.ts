@@ -355,6 +355,95 @@ describe('createFixesApi', () => {
     });
   });
 
+  it('searches fixes with a trimmed query and parses the results', async () => {
+    const auth = createAuthClient();
+    const searchResult = {
+      id: fix.id,
+      title: fix.title,
+      snippet: 'Add the origin to the allowlist',
+      errorText: fix.errorText,
+      solutionText: fix.solutionText,
+      sourceDomain: fix.sourceDomain,
+      sourceUrl: fix.sourceUrl,
+      tags: fix.tags,
+      createdAt: '2026-12-24T10:00:00.123456+00:00',
+      score: 0.032,
+    };
+    const fetchMock = createFetchMock(() => jsonResponse({ results: [searchResult] }));
+    const api = createFixesApi({
+      baseUrl: 'http://api.test/',
+      fetchImpl: fetchMock as unknown as typeof fetch,
+      getAuthClient: () => auth.client,
+    });
+
+    const results = await api.searchFixes('  browser refuses my API call  ');
+
+    expect(results).toEqual([searchResult]);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe('http://api.test/api/search');
+    expect(init.method).toBe('POST');
+    expect(new Headers(init.headers).get('authorization')).toBe('Bearer token-1');
+    expect(new Headers(init.headers).get('content-type')).toBe('application/json');
+    expect(JSON.parse(String(init.body))).toEqual({
+      query: 'browser refuses my API call',
+      limit: 10,
+      mode: 'hybrid',
+    });
+  });
+
+  it('rejects an empty search query before calling the API', async () => {
+    const auth = createAuthClient();
+    const fetchMock = createFetchMock(() => jsonResponse({ results: [] }));
+    const api = createFixesApi({
+      baseUrl: 'http://api.test',
+      fetchImpl: fetchMock as unknown as typeof fetch,
+      getAuthClient: () => auth.client,
+    });
+
+    await expect(api.searchFixes('   ')).rejects.toMatchObject({
+      status: 400,
+      code: 'validation_error',
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('reports search API and invalid payload errors clearly', async () => {
+    const auth = createAuthClient();
+    const unavailableApi = createFixesApi({
+      baseUrl: 'http://api.test',
+      fetchImpl: createFetchMock(() =>
+        jsonResponse(
+          {
+            error: {
+              code: 'embedding_unavailable',
+              message: 'Search is temporarily unavailable.',
+            },
+          },
+          { status: 503 },
+        ),
+      ) as unknown as typeof fetch,
+      getAuthClient: () => auth.client,
+    });
+    await expect(unavailableApi.searchFixes('cors')).rejects.toMatchObject({
+      status: 503,
+      code: 'embedding_unavailable',
+      message: 'Search is temporarily unavailable.',
+    });
+
+    const invalidShapeApi = createFixesApi({
+      baseUrl: 'http://api.test',
+      fetchImpl: createFetchMock(() =>
+        jsonResponse({ results: [{ broken: true }] }),
+      ) as unknown as typeof fetch,
+      getAuthClient: () => auth.client,
+    });
+    await expect(invalidShapeApi.searchFixes('cors')).rejects.toMatchObject({
+      code: 'invalid_response',
+      message: 'The FixRecall server returned an unexpected set of search results.',
+    });
+  });
+
   it('describes ApiError instances and falls back for unknown errors', () => {
     expect(describeApiError(new ApiError(400, 'bad', 'Friendly'), 'Fallback')).toBe('Friendly');
     expect(describeApiError(new Error('raw'), 'Fallback')).toBe('Fallback');

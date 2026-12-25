@@ -2,11 +2,14 @@ import { describe, expect, it } from 'vitest';
 
 import {
   apiErrorResponseSchema,
+  extractSearchTerms,
   fixDraftSchema,
   fixListResponseSchema,
   fixPatchSchema,
   fixResponseSchema,
   fixSchema,
+  searchRequestSchema,
+  searchResponseSchema,
   searchResultSchema,
 } from './index';
 
@@ -96,34 +99,97 @@ describe('fixSchema', () => {
 });
 
 describe('searchResultSchema', () => {
+  const validSearchResult = {
+    id: crypto.randomUUID(),
+    title: 'Fix CORS error',
+    snippet: 'Add the origin to the API allowlist',
+    errorText: 'Blocked by CORS policy',
+    solutionText: 'Add the origin to the API allowlist',
+    sourceDomain: 'developer.mozilla.org',
+    sourceUrl: 'https://developer.mozilla.org/en-US/docs/Web/HTTP/CORS',
+    tags: ['cors'],
+    createdAt: new Date().toISOString(),
+    score: 0.82,
+  };
+
   it('validates a search result', () => {
-    const result = searchResultSchema.safeParse({
-      id: crypto.randomUUID(),
-      title: 'Fix CORS error',
-      snippet: 'Add the origin to the API allowlist',
-      sourceDomain: 'developer.mozilla.org',
-      sourceUrl: 'https://developer.mozilla.org/en-US/docs/Web/HTTP/CORS',
-      tags: ['cors'],
-      createdAt: new Date().toISOString(),
-      score: 0.82,
-    });
+    const result = searchResultSchema.safeParse(validSearchResult);
 
     expect(result.success).toBe(true);
   });
 
   it('accepts Postgres timestamptz offsets in search results', () => {
     const result = searchResultSchema.safeParse({
+      ...validSearchResult,
+      createdAt: '2026-12-24T10:00:00.123456+00:00',
+    });
+
+    expect(result.success).toBe(true);
+  });
+});
+
+describe('searchRequestSchema', () => {
+  it('trims the query and applies default limit and hybrid mode', () => {
+    const parsed = searchRequestSchema.parse({ query: '  browser refuses API call  ' });
+
+    expect(parsed).toEqual({
+      query: 'browser refuses API call',
+      limit: 10,
+      mode: 'hybrid',
+    });
+  });
+
+  it('allows keyword/vector modes and a custom limit', () => {
+    expect(searchRequestSchema.parse({ query: 'CORS', limit: 5, mode: 'keyword' })).toEqual({
+      query: 'CORS',
+      limit: 5,
+      mode: 'keyword',
+    });
+    expect(searchRequestSchema.parse({ query: 'CORS', mode: 'vector' }).mode).toBe('vector');
+  });
+
+  it('rejects empty, too-long, or out-of-range queries', () => {
+    expect(searchRequestSchema.safeParse({ query: '   ' }).success).toBe(false);
+    expect(searchRequestSchema.safeParse({ query: 'x'.repeat(501) }).success).toBe(false);
+    expect(searchRequestSchema.safeParse({ query: 'CORS', limit: 0 }).success).toBe(false);
+    expect(searchRequestSchema.safeParse({ query: 'CORS', limit: 26 }).success).toBe(false);
+    expect(searchRequestSchema.safeParse({ query: 'CORS', mode: 'fuzzy' }).success).toBe(false);
+  });
+});
+
+describe('searchResponseSchema', () => {
+  it('validates a list of search results', () => {
+    const result = {
       id: crypto.randomUUID(),
       title: 'Fix CORS error',
       snippet: 'Add the origin to the API allowlist',
+      errorText: 'Blocked by CORS policy',
+      solutionText: 'Add the origin to the API allowlist',
       sourceDomain: 'developer.mozilla.org',
       sourceUrl: 'https://developer.mozilla.org/en-US/docs/Web/HTTP/CORS',
       tags: ['cors'],
       createdAt: '2026-12-24T10:00:00.123456+00:00',
-      score: 0.82,
-    });
+      score: 0.032,
+    };
 
-    expect(result.success).toBe(true);
+    expect(searchResponseSchema.safeParse({ results: [result] }).success).toBe(true);
+    expect(searchResponseSchema.safeParse({ results: [{ broken: true }] }).success).toBe(false);
+  });
+});
+
+describe('extractSearchTerms', () => {
+  it('lowercases, deduplicates, keeps error-code underscores, and drops stop words', () => {
+    expect(extractSearchTerms('Browser refuses my API call with login')).toEqual([
+      'browser',
+      'refuses',
+      'api',
+      'call',
+      'login',
+    ]);
+    expect(extractSearchTerms('ERR_CONNECTION_REFUSED ERR_CONNECTION_REFUSED')).toEqual([
+      'err_connection_refused',
+    ]);
+    expect(extractSearchTerms('the and with a')).toEqual([]);
   });
 });
 

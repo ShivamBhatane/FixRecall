@@ -2,11 +2,13 @@
 
 A Chrome extension that remembers the fixes you find and helps you find them again by meaning.
 
-> **Current status: Phase 3 complete (cloud sync).**  
+> **Current status: Phase 4 complete (meaning-based search).**  
 > Saved fixes are sent to the backend's `/api/fixes` API with your Supabase login token,
 > stored in Supabase with a 768-dimension Gemini embedding, and loaded again whenever you
-> sign in — including in another Chrome profile. The database migrations, dashboard login,
-> fixes API, and Gemini integration live on the `backend` branch.
+> sign in — including in another Chrome profile. Search sends your query to
+> `POST /api/search`, which combines exact-word and vector search to find fixes by meaning.
+> The database migrations, dashboard login, APIs, and Gemini integration live on the
+> `backend` branch.
 
 ## What works right now
 
@@ -21,6 +23,14 @@ A Chrome extension that remembers the fixes you find and helps you find them aga
   - save fixes with solution, note, and tags
   - the backend generates an embedding and stores the fix in Supabase
   - fixes load after sign-in and appear in any browser profile using the same account
+- Meaning-based search from the top of the side panel:
+  - results appear after a 350 ms pause in typing
+  - finds fixes by meaning (Gemini embeddings) and by exact words/error codes
+  - result cards highlight matching words and show tags and source metadata
+  - **Copy** copies the full solution text; **Open source** opens the original page
+  - keyboard navigation: **Arrow Up/Down**, **Enter**, and **Escape**
+  - loading, no-results, and error-with-**Retry** states; clearing search returns to the
+    saved-fixes list
 - Clear loading, empty, saving, and error states, including a **Retry** button if loading
   fixes fails.
 - Old Phase 1/2 local-only fixes are intentionally left untouched in Chrome storage and are
@@ -144,6 +154,23 @@ For live development, run `npm run dev`.
 If sign-in fails with a redirect error, copy the extension callback URL printed in the error
 message and add it to Supabase Redirect URLs, then try again.
 
+## Try Phase 4 (search)
+
+1. On the `backend` branch, run `supabase/migrations/20261225000000_search_functions.sql`
+   in the Supabase SQL Editor and keep `npm run dev` running with `GEMINI_API_KEY` set.
+2. Rebuild and reload the extension (`npm run build`, then reload it in `chrome://extensions`).
+3. Save (or reuse) a fix that talks about browsers blocking an API call or the origin
+   allowlist.
+4. Search **"browser refuses my API call with login"**. The fix should appear even if
+   those words are not its exact title.
+5. Search an exact error code you saved (for example `ERR_CONNECTION_REFUSED`) and confirm
+   it appears.
+6. Check the highlighted words, **Copy** (button briefly shows **Copied**), **Open source**,
+   **Arrow Up/Down**, **Enter**, and **Escape**. Clearing the box should bring back the
+   normal saved-fixes list.
+
+See [PHASE_4.md](PHASE_4.md) for the full explanation and verification checklist.
+
 ## Scripts
 
 | Command                                        | What it does                            |
@@ -165,14 +192,16 @@ message and add it to Supabase Redirect URLs, then try again.
 - `fixPatchSchema` — partial update payload for `PATCH /api/fixes/[id]`
 - `fixSchema` — a saved fix with `id`, `createdAt`, `updatedAt`
 - `fixResponseSchema`, `fixListResponseSchema`, `apiErrorResponseSchema` — API envelopes
-- `searchResultSchema` — a future search result
+- `searchRequestSchema`, `searchResponseSchema`, `searchResultSchema` — Phase 4 search request/response shapes
+- `extractSearchTerms` — shared stop-word-aware term extraction for highlighting and snippets
 
 ## Phase write-ups
 
 - [Phase 1 — Extension skeleton](docs/phases/phase-1-extension-skeleton.md)
 - [Phase 2 — Database and login](docs/phases/phase-2-database-and-login.md)
 - [Phase 3 — Save and list API](docs/phases/phase-3-save-and-list-api.md)
+- [Phase 4 — Meaning-based search](docs/phases/phase-4-search.md)
 
 ## Next phase
 
-Phase 4 adds meaning-based search on top of the saved fixes and their embeddings.
+Phase 5 adds the dashboard list with filters, edit/delete, and settings.

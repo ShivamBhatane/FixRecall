@@ -3,9 +3,12 @@ import {
   fixDraftSchema,
   fixListResponseSchema,
   fixResponseSchema,
+  searchRequestSchema,
+  searchResponseSchema,
   type ApiErrorDetail,
   type Fix,
   type FixDraftInput,
+  type SearchResult,
 } from '@fixrecall/shared';
 
 import { getSupabaseClient } from './supabase';
@@ -48,6 +51,7 @@ export interface FixesApiOptions {
 export interface FixesApi {
   listFixes(): Promise<Fix[]>;
   createFix(input: FixDraftInput): Promise<Fix>;
+  searchFixes(query: string): Promise<SearchResult[]>;
 }
 
 export function getApiBaseUrl(): string {
@@ -214,6 +218,36 @@ export function createFixesApi(options: FixesApiOptions = {}): FixesApi {
 
       return parsed.data.fix;
     },
+
+    async searchFixes(query: string): Promise<SearchResult[]> {
+      const requestBody = searchRequestSchema.safeParse({ query });
+      if (!requestBody.success) {
+        throw new ApiError(
+          400,
+          'validation_error',
+          requestBody.error.issues[0]?.message ?? 'Enter something to search for.',
+        );
+      }
+
+      const response = await request('/api/search', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(requestBody.data),
+      });
+      if (!response.ok) throw await parseErrorResponse(response);
+
+      const payload = await readJson(response);
+      const parsed = searchResponseSchema.safeParse(payload);
+      if (!parsed.success) {
+        throw new ApiError(
+          response.status,
+          'invalid_response',
+          'The FixRecall server returned an unexpected set of search results.',
+        );
+      }
+
+      return parsed.data.results;
+    },
   };
 }
 
@@ -223,4 +257,8 @@ export function listFixes(): Promise<Fix[]> {
 
 export function createFix(input: FixDraftInput): Promise<Fix> {
   return createFixesApi().createFix(input);
+}
+
+export function searchFixes(query: string): Promise<SearchResult[]> {
+  return createFixesApi().searchFixes(query);
 }

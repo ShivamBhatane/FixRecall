@@ -1,10 +1,10 @@
-import type { Fix } from '@fixrecall/shared';
+import type { Fix, SearchResult } from '@fixrecall/shared';
 import type { User } from '@supabase/supabase-js';
 import { useEffect, useState } from 'react';
 import { browser, type Browser } from 'wxt/browser';
 
 import { LogoIcon, LogOutIcon } from '../../components/Icons';
-import { createFix, describeApiError, listFixes } from '../../lib/api';
+import { createFix, describeApiError, listFixes, searchFixes } from '../../lib/api';
 import { signInWithGoogle, signOutLocally } from '../../lib/auth';
 import {
   EMPTY_FIX_FORM,
@@ -15,6 +15,8 @@ import {
   type FixFormState,
 } from '../../lib/form';
 import { describeAuthError } from '../../lib/oauth';
+import { normalizeSearchQuery, SEARCH_DEBOUNCE_MS } from '../../lib/search';
+import { useDebouncedValue } from '../../lib/useDebouncedValue';
 import {
   clearPendingCapture,
   getPendingCapture,
@@ -26,6 +28,7 @@ import { getSupabaseClient } from '../../lib/supabase';
 import { FixList } from './components/FixList';
 import { LoginScreen } from './components/LoginScreen';
 import { SaveForm, type SaveStatus } from './components/SaveForm';
+import { SearchPanel } from './components/SearchPanel';
 
 export default function App() {
   const [user, setUser] = useState<User | null>(null);
@@ -44,7 +47,21 @@ export default function App() {
   const [status, setStatus] = useState<SaveStatus | null>(null);
   const [saving, setSaving] = useState(false);
 
+  const [searchInput, setSearchInput] = useState('');
+  const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
+  const [searchLoading, setSearchLoading] = useState(false);
+  const [searchError, setSearchError] = useState<string | null>(null);
+  const [searchReloadKey, setSearchReloadKey] = useState(0);
+  const [completedQuery, setCompletedQuery] = useState('');
+
   const userId = user?.id ?? null;
+  const trimmedQuery = normalizeSearchQuery(searchInput);
+  const debouncedQuery = useDebouncedValue(trimmedQuery, SEARCH_DEBOUNCE_MS);
+  const searchActive = trimmedQuery.length > 0;
+  const activeQuery = searchActive ? debouncedQuery || trimmedQuery : '';
+  const searchPending =
+    searchActive &&
+    (searchLoading || debouncedQuery !== trimmedQuery || completedQuery !== debouncedQuery);
 
   useEffect(() => {
     let active = true;
@@ -173,6 +190,55 @@ export default function App() {
     };
   }, [userId, reloadKey]);
 
+  useEffect(() => {
+    setSearchInput('');
+    setSearchResults([]);
+    setSearchLoading(false);
+    setSearchError(null);
+    setCompletedQuery('');
+  }, [userId]);
+
+  useEffect(() => {
+    if (!userId || !searchActive || !debouncedQuery) {
+      setSearchResults([]);
+      setSearchError(null);
+      setSearchLoading(false);
+      setCompletedQuery('');
+      return;
+    }
+
+    let active = true;
+    setSearchLoading(true);
+    setSearchError(null);
+
+    void searchFixes(debouncedQuery)
+      .then((nextResults) => {
+        if (!active) return;
+        setSearchResults(nextResults);
+        setCompletedQuery(debouncedQuery);
+      })
+      .catch((error: unknown) => {
+        if (!active) return;
+        console.error('[FixRecall] Could not search cloud fixes.', error);
+        setSearchError(describeApiError(error, 'Could not search your fixes. Please try again.'));
+        setSearchResults([]);
+        setCompletedQuery(debouncedQuery);
+      })
+      .finally(() => {
+        if (active) setSearchLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [userId, searchActive, debouncedQuery, searchReloadKey]);
+
+  function handleSearchRetry() {
+    setSearchLoading(true);
+    setSearchError(null);
+    setSearchReloadKey((previous) => previous + 1);
+  }
+
   function handleFieldChange(field: FixFormField, value: string) {
     setForm((previous) => ({ ...previous, [field]: value }));
     setFieldErrors((previous) => {
@@ -247,6 +313,11 @@ export default function App() {
       setFixes([]);
       setLoadError(null);
       setStatus(null);
+      setSearchInput('');
+      setSearchResults([]);
+      setSearchLoading(false);
+      setSearchError(null);
+      setCompletedQuery('');
       setUser(null);
     } catch (error) {
       console.error('[FixRecall] Sign-out failed.', error);
@@ -332,31 +403,45 @@ export default function App() {
             </button>
           </div>
 
-          <SaveForm
-            form={form}
-            errors={fieldErrors}
-            captured={captured}
-            status={status}
-            saving={saving}
-            onChange={handleFieldChange}
-            onSubmit={() => {
-              void handleSubmit();
-            }}
-            onClear={handleClear}
-            onDismissCapture={() => setCaptured(null)}
+          <SearchPanel
+            query={searchInput}
+            activeQuery={activeQuery}
+            results={searchResults}
+            loading={searchPending}
+            error={searchError}
+            onQueryChange={setSearchInput}
+            onRetry={handleSearchRetry}
           />
 
-          <FixList
-            fixes={fixes}
-            loading={fixesLoading}
-            error={loadError}
-            onRetry={() => setReloadKey((previous) => previous + 1)}
-          />
+          {searchActive ? null : (
+            <>
+              <SaveForm
+                form={form}
+                errors={fieldErrors}
+                captured={captured}
+                status={status}
+                saving={saving}
+                onChange={handleFieldChange}
+                onSubmit={() => {
+                  void handleSubmit();
+                }}
+                onClear={handleClear}
+                onDismissCapture={() => setCaptured(null)}
+              />
+
+              <FixList
+                fixes={fixes}
+                loading={fixesLoading}
+                error={loadError}
+                onRetry={() => setReloadKey((previous) => previous + 1)}
+              />
+            </>
+          )}
         </main>
       )}
 
       <footer className="px-4 pb-5 text-center text-[10px] text-slate-400">
-        Phase 3 · Google sign-in · fixes sync to your account
+        Phase 4 · Search by meaning or exact error code
       </footer>
     </div>
   );

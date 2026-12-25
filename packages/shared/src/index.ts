@@ -26,4 +26,18 @@ export {
   type FixListResponse,
   type FixResponse,
 } from './api';
-export { searchResultSchema, type SearchResult } from './search';
+export {
+  DEFAULT_SEARCH_LIMIT,
+  MAX_SEARCH_LIMIT,
+  MAX_SEARCH_QUERY_LENGTH,
+  extractSearchTerms,
+  searchModeSchema,
+  searchRequestSchema,
+  searchResponseSchema,
+  searchResultSchema,
+  type SearchMode,
+  type SearchRequest,
+  type SearchRequestInput,
+  type SearchResponse,
+  type SearchResult,
+} from './search';
