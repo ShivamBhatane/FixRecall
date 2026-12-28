@@ -84,6 +84,10 @@ async function main() {
     await loginPage.goto(`${BASE_URL}/login`, { waitUntil: 'networkidle' });
     await loginPage.getByRole('heading', { name: 'Sign in to FixRecall' }).waitFor();
     await loginPage.screenshot({ path: `${OUTPUT_DIR}/login.png` });
+
+    await loginPage.goto(`${BASE_URL}/privacy`, { waitUntil: 'networkidle' });
+    await loginPage.getByRole('heading', { level: 1, name: 'Privacy Policy' }).waitFor();
+    await loginPage.screenshot({ path: `${OUTPUT_DIR}/privacy.png` });
     await loginContext.close();
 
     const context = await browser.newContext({

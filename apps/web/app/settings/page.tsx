@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 
 import { AccountCard } from '@/components/AccountCard';
@@ -40,7 +41,13 @@ export default async function SettingsPage() {
         <SettingsPanel />
 
         <footer className="pb-4 text-center text-xs text-slate-400 dark:text-slate-500">
-          FixRecall settings · export your data or delete your account
+          FixRecall settings · export your data or delete your account ·{' '}
+          <Link
+            href="/privacy"
+            className="rounded underline-offset-2 hover:text-slate-600 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 dark:hover:text-slate-300"
+          >
+            Privacy policy
+          </Link>
         </footer>
       </main>
     </div>

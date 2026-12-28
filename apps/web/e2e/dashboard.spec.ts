@@ -48,6 +48,23 @@ test.describe('login page, theme toggle, and accessibility basics', () => {
       page.getByRole('heading', { level: 1, name: 'Sign in to FixRecall' }),
     ).toBeVisible();
   });
+
+  test('serves the public privacy policy without signing in', async ({ page }) => {
+    await page.goto('/login');
+    await page.getByRole('link', { name: 'Privacy policy' }).click();
+
+    await expect(page).toHaveURL(/\/privacy$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Privacy Policy' })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { level: 2, name: 'Google Gemini and embeddings' }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole('heading', { level: 2, name: 'Retention and deletion' }),
+    ).toBeVisible();
+    await expect(page.locator('a[href^="mailto:"]').first()).toBeVisible();
+    await page.getByRole('link', { name: '← Back to sign in' }).click();
+    await expect(page).toHaveURL(/\/login$/);
+  });
 });
 
 test.describe('dashboard with a real test account', () => {

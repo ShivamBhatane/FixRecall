@@ -2,13 +2,17 @@
 
 A Chrome extension that remembers the fixes you find and helps you find them again by meaning.
 
-> **Current status: Phase 6 complete (quality and polish — tests, CI, dark mode).**  
+> **Current status: Phase 7 repository work complete (launch kit; store submission pending).**  
 > The `backend` branch contains the fixes CRUD API, meaning-based search with
 > click logging, JSON export and account deletion endpoints, the fix-manager
-> dashboard (`/dashboard`), the settings page (`/settings`), the search
-> evaluation script (`scripts/evaluate-search.mjs`), and the Phase 6 test/CI
-> quality layer. The extension side panel lives on the `frontend` branch. Old
-> fixes saved locally in Chrome before Phase 3 are intentionally left untouched.
+> dashboard (`/dashboard`), the settings page (`/settings`), the public privacy
+> policy page (`/privacy`), the search evaluation script
+> (`scripts/evaluate-search.mjs`), the Phase 6 test/CI quality layer, and the
+> Phase 7 policy/deployment docs. The extension side panel and Chrome Web Store
+> launch assets live on the `frontend` branch. Old fixes saved locally in Chrome
+> before Phase 3 are intentionally left untouched. Remaining launch steps are
+> manual: deploy, submit to the store, record the demo video, and collect real
+> tester feedback.
 
 ## What lives on this branch
 
@@ -19,6 +23,7 @@ A Chrome extension that remembers the fixes you find and helps you find them aga
 │       ├── app/
 │       │   ├── page.tsx                  # redirects to /dashboard
 │       │   ├── login/page.tsx            # Google sign-in page (+ account-deleted notice)
+│       │   ├── privacy/page.tsx          # public privacy policy (no login, dark mode)
 │       │   ├── auth/callback/route.ts    # exchanges the OAuth code for a session
 │       │   ├── dashboard/page.tsx        # fix manager: filters, edit, delete
 │       │   ├── settings/page.tsx         # JSON export + delete account
@@ -57,6 +62,7 @@ A Chrome extension that remembers the fixes you find and helps you find them aga
 │       │   ├── fixes/                    # handlers, service, repository, filter, mapping
 │       │   ├── search/                   # handlers, service, repository, ranking, snippets
 │       │   ├── rate-limit.ts             # simple per-user in-memory limiter
+│       │   ├── privacy.ts                # support email for the privacy page
 │       │   ├── theme.ts                  # theme resolution + pre-hydration script
 │       │   └── supabase/{config,client,server,proxy,user-client}.ts
 │       ├── proxy.ts                      # refreshes Supabase session cookies
@@ -84,12 +90,16 @@ A Chrome extension that remembers the fixes you find and helps you find them aga
 │   │   ├── phase-3-save-and-list-api.md
 │   │   ├── phase-4-search.md
 │   │   ├── phase-5-dashboard-and-evaluation.md
-│   │   └── phase-6-quality-and-polish.md
-│   └── screenshots/                      # login, dashboard (light/dark), settings
+│   │   ├── phase-6-quality-and-polish.md
+│   │   └── phase-7-launch.md
+│   ├── deployment.md                     # Vercel/Supabase/Actions/store launch guide
+│   └── screenshots/                      # login, dashboard (light/dark), settings, privacy
 ├── eslint.config.js
 ├── playwright.config.ts
 ├── tsconfig.base.json
+├── PRIVACY.md                            # source text for /privacy
 ├── PHASE_6.md
+├── PHASE_7.md
 └── package.json
 ```
 
@@ -149,10 +159,16 @@ Supabase client, so Row Level Security applies to every read and write. Only
 | ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
 | ![FixRecall dashboard in dark mode](docs/screenshots/dashboard-dark.png) | ![FixRecall settings page with export and delete account](docs/screenshots/settings.png) |
 
-Screenshots are captured from the running dashboard by
-`node scripts/capture-dashboard-screenshots.mjs` using the dedicated test
-account, with the email and account ID masked before saving. Refresh them after
-any UI change with the backend running on `http://localhost:3000`.
+| Privacy policy                                                        |
+| --------------------------------------------------------------------- |
+| ![FixRecall public privacy policy page](docs/screenshots/privacy.png) |
+
+Screenshots are captured from the production build (`npm run build` then
+`npm run start`) by `node scripts/capture-dashboard-screenshots.mjs` using the
+dedicated test account, with the email and account ID masked before saving.
+Refresh them after any UI change with the production server running on
+`http://localhost:3000`. The public privacy policy is at `/privacy` (source text in
+[PRIVACY.md](PRIVACY.md)); login, dashboard, and settings footers link to it.
 
 ## Database design
 
@@ -231,7 +247,10 @@ Create the Gemini key at <https://aistudio.google.com/app/apikey>. It is a
 **server-only secret**: keep it in `apps/web/.env.local` (and later in Vercel's
 environment settings), never in the extension, never in git, and never in chat.
 Restart `npm run dev` after changing it. An optional `GEMINI_EMBEDDING_MODEL`
-overrides the default `gemini-embedding-001`.
+overrides the default `gemini-embedding-001`. The public privacy page `/privacy`
+shows the contact address from `NEXT_PUBLIC_SUPPORT_EMAIL` (defaults to
+`support@example.com` for local development — replace it with a real monitored
+inbox before submitting to the Chrome Web Store).
 
 Two optional variables unlock Phase 5 features (see [PHASE_5.md](PHASE_5.md)):
 
@@ -507,7 +526,7 @@ See [PHASE_5.md](PHASE_5.md) for the full walkthrough and acceptance checklist.
 
 ### Automated test coverage
 
-- **Unit tests (Vitest):** 172 web tests + 20 shared tests cover embedding text
+- **Unit tests (Vitest):** 174 web tests + 20 shared tests cover embedding text
   chunking (`lib/embeddings/text.test.ts`), Gemini retry/failure handling,
   search ranking and snippets, Zod fix/search validation, CRUD/search/account
   handlers and services, CORS, redirect safety, rate limiting, and theme
@@ -520,12 +539,12 @@ See [PHASE_5.md](PHASE_5.md) for the full walkthrough and acceptance checklist.
 - **Row Level Security:** `supabase/tests/rls_isolation.sql` proves account A
   cannot read or modify account B's rows and anonymous access is denied. Run it
   in the Supabase SQL Editor after creating two test accounts (see Setup).
-- **Playwright dashboard tests:** `apps/web/e2e/dashboard.spec.ts` covers the
-  login screen, persisted light/dark toggle, signed-out redirect, empty-state
-  wording, keyboard skip link, tag/domain filtering, inline edit with reload
-  persistence, delete confirmation, JSON export, and the typed `DELETE`
-  account-deletion guard. Tests create their own fix through the API and remove
-  it afterwards; they never delete the test account.
+- **Playwright dashboard tests:** `apps/web/e2e/dashboard.spec.ts` (6 specs) covers the
+  login screen, persisted light/dark toggle, signed-out redirect, public privacy
+  policy page, empty-state wording, keyboard skip link, tag/domain filtering,
+  inline edit with reload persistence, delete confirmation, JSON export, and the
+  typed `DELETE` account-deletion guard. Tests create their own fix through the API
+  and remove it afterwards; they never delete the test account.
 - **Health endpoint:** `GET /api/health` is a public, `no-store` keep-alive probe.
   It pings Supabase Auth `/auth/v1/health` and PostgREST
   `/rest/v1/fixes?select=id&limit=1` and returns `200` when both are reachable
@@ -634,6 +653,61 @@ in logs.
 
 See [PHASE_6.md](PHASE_6.md) for the full walkthrough and acceptance checklist.
 
+## Launch and privacy (Phase 7)
+
+### Public privacy policy
+
+`/privacy` (`apps/web/app/privacy/page.tsx`) is a public, prerendered page that
+needs no login and links back to sign in. It is linked from the footers of
+`/login`, `/dashboard`, and `/settings`. It explains:
+
+- account data received from Google sign-in through Supabase (email, user ID);
+- saved fixes, tags, source URL/domain, timestamps, and generated embeddings;
+- search queries, returned result IDs, and clicked result IDs;
+- local browser storage in the extension (`chrome.storage.local`) and dashboard
+  (Supabase cookies + `localStorage` theme);
+- what is sent to Google Gemini (`gemini-embedding-001`), including the free-tier
+  data-use caveat and a warning not to save secrets;
+- subprocessors (Supabase, Google, Vercel), retention, JSON export, and account
+  deletion from Settings.
+
+The policy source text lives in [PRIVACY.md](PRIVACY.md). The contact email shown
+on the page comes from `NEXT_PUBLIC_SUPPORT_EMAIL` (fallback
+`support@example.com` until you set a real inbox before store submission).
+
+### Production deployment and store submission
+
+Follow [docs/deployment.md](docs/deployment.md) for the full launch checklist, with
+no purchased domain required (a free Vercel URL works):
+
+1. Confirm the Supabase migrations are applied; configure Google OAuth and add the
+   deployed dashboard `/auth/callback` plus extension
+   `https://<extension-id>.chromiumapp.org/auth/callback` URLs to Supabase Redirect
+   URLs.
+2. Deploy `apps/web` to Vercel with `NEXT_PUBLIC_SUPABASE_URL`,
+   `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `GEMINI_API_KEY`, `SUPABASE_SECRET_KEY`,
+   and `NEXT_PUBLIC_SUPPORT_EMAIL`.
+3. Set the GitHub Actions secrets (`E2E_EMAIL`, `E2E_PASSWORD`,
+   `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`,
+   `GEMINI_API_KEY`) and repository variable `FIXRECALL_API_URL`.
+4. On the `frontend` branch, build the extension against the deployed HTTPS API
+   origin, verify the manifest hosts, and run `npm run zip` for the store/review
+   zip.
+5. Use the `frontend` branch `docs/store/` listing copy, permission justifications,
+   privacy-practices answers, 1280x800 screenshots + promo tile, tester guide,
+   feedback form, and 60-second demo-video script to complete the Chrome Web Store
+   submission.
+
+### Still external after this branch
+
+Deploy the app, pay the one-time Chrome Web Store developer fee, submit the
+extension and answer review feedback, record the demo video, share the review zip
+with 10-20 developers, and collect real feedback. Done when the extension is live
+or in review, the demo video exists, and real feedback is collected.
+
+See [PHASE_7.md](PHASE_7.md) and
+[docs/phases/phase-7-launch.md](docs/phases/phase-7-launch.md).
+
 ## Scripts
 
 | Command                                          | What it does                                             |
@@ -658,10 +732,8 @@ See [PHASE_6.md](PHASE_6.md) for the full walkthrough and acceptance checklist.
 - [Phase 4 — Meaning-based search](docs/phases/phase-4-search.md)
 - [Phase 5 — Dashboard and evaluation](docs/phases/phase-5-dashboard-and-evaluation.md)
 - [Phase 6 — Quality and polish](docs/phases/phase-6-quality-and-polish.md)
+- [Phase 7 — Launch and privacy](docs/phases/phase-7-launch.md)
 
-## Next phase
-
-Phase 7 is launch: write the privacy policy (what is stored, what is sent to
-Gemini, how to delete data), prepare Chrome Web Store permission justifications
-and store screenshots, pay the one-time fee, submit the extension, and share a
-loadable build with 10–20 developers while collecting feedback.
+The extension side panel, Chrome Web Store listing copy, permission justifications,
+store screenshots, tester guide, feedback form, and demo-video script live on the
+`frontend` branch.

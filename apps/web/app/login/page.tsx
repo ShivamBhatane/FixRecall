@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 
 import { LoginPanel } from '@/components/LoginPanel';
@@ -149,7 +150,13 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
         </div>
 
         <p className="mt-6 text-center text-xs text-slate-400 dark:text-slate-500">
-          FixRecall dashboard
+          FixRecall dashboard ·{' '}
+          <Link
+            href="/privacy"
+            className="rounded underline-offset-2 hover:text-slate-600 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 dark:hover:text-slate-300"
+          >
+            Privacy policy
+          </Link>
         </p>
       </div>
     </main>
