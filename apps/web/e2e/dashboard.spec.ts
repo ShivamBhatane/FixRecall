@@ -108,7 +108,7 @@ test.describe('dashboard with a real test account', () => {
         title,
         errorText: 'ReferenceError: playwright is not defined',
         solutionText: 'Initial E2E solution',
-        note: 'Created by the Phase 6 Playwright suite',
+        note: 'Created by the Playwright E2E suite',
         sourceUrl: 'https://example.com/e2e',
         sourceDomain: 'example.com',
         tags: ['e2e', `run-${unique}`],

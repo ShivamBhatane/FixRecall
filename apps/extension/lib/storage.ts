@@ -2,9 +2,9 @@ import { browser } from 'wxt/browser';
 import { z } from 'zod';
 
 /**
- * Local storage still holds only the short-lived pending capture created by the
- * context menu. Saved fixes now live in Supabase through /api/fixes. The old
- * `fixrecall:fixes` key is intentionally left untouched so pre-Phase 3 local
+ * Local storage holds only the short-lived pending capture created by the
+ * context menu. Saved fixes live in Supabase through /api/fixes. The legacy
+ * `fixrecall:fixes` key is intentionally left untouched so older local-only
  * fixes are not deleted.
  */
 export const STORAGE_KEYS = {

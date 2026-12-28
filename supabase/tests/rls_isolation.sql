@@ -1,4 +1,4 @@
--- FixRecall Phase 2: Row Level Security isolation test.
+-- FixRecall Row Level Security isolation test.
 --
 -- Proves account A cannot read or modify account B's rows (and vice versa).
 -- Run in the Supabase SQL Editor (or psql) AFTER both migrations have been

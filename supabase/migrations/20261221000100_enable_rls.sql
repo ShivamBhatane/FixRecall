@@ -1,4 +1,4 @@
--- FixRecall Phase 2: enable Row Level Security and owner-only policies.
+-- FixRecall: enable Row Level Security and owner-only policies.
 --
 -- Every row in fixes and search_events belongs to exactly one auth.users row.
 -- Signed-in users (role: authenticated) can only read or write rows whose

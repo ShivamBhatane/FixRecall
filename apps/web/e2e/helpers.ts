@@ -22,7 +22,7 @@ function envValue(name: string): string {
 
 /**
  * Reads credentials for the dedicated E2E test user. E2E_EMAIL/E2E_PASSWORD win;
- * the Phase 5 evaluation user (EVAL_EMAIL/EVAL_PASSWORD) is the local fallback.
+ * the evaluation user (EVAL_EMAIL/EVAL_PASSWORD) is the local fallback.
  * Returns null when any required variable is missing so tests can skip cleanly.
  */
 export function readE2eConfig(): E2eConfig | null {

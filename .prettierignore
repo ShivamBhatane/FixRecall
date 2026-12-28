@@ -4,6 +4,7 @@ dist
 out
 .output
 .wxt
+release
 coverage
 package-lock.json
 next-env.d.ts

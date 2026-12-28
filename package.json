@@ -17,7 +17,6 @@
     "build:extension": "npm run build --workspace @fixrecall/extension",
     "start": "npm run start --workspace @fixrecall/web",
     "zip": "npm run zip --workspace @fixrecall/extension",
-    "screenshots:store": "node scripts/capture-store-screenshots.mjs",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "lint": "eslint .",
     "format": "prettier --write .",

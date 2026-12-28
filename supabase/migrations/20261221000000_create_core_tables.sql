@@ -1,7 +1,7 @@
--- FixRecall Phase 2: core tables, indexes, and triggers.
+-- FixRecall core tables, indexes, and triggers.
 --
--- Embeddings use 768 dimensions. Phase 3 will request that size from Gemini
--- (gemini-embedding-001 with outputDimensionality: 768).
+-- Embeddings use 768 dimensions, matching Gemini gemini-embedding-001 with
+-- outputDimensionality: 768.
 --
 -- Run this migration before 20261221000100_enable_rls.sql.
 

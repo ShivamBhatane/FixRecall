@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// FixRecall Phase 5: search quality evaluation.
+// FixRecall search quality evaluation.
 //
 // Runs the fixture queries against POST /api/search in keyword-only,
 // vector-only, and hybrid modes, then reports Top-1 and Top-3 accuracy.

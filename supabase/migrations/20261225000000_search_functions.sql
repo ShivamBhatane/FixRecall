@@ -1,10 +1,10 @@
--- FixRecall Phase 4: search RPC functions.
+-- FixRecall search RPC functions.
 --
 -- Both functions are SECURITY INVOKER and filter by the signed-in user's id
 -- plus auth.uid(), so Row Level Security remains the primary guard. They are
 -- callable only by the authenticated role.
 --
--- Run this after the Phase 2 migrations.
+-- Run this after the core table and RLS migrations.
 
 create or replace function public.search_fixes_keyword(
   p_user_id uuid,
