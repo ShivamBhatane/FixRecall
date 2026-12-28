@@ -15,10 +15,13 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "npm run test --workspaces --if-present"
+    "test": "npm run test --workspaces --if-present",
+    "screenshots:store": "node scripts/capture-store-screenshots.mjs",
+    "zip": "npm run zip --workspace @fixrecall/extension"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.1",
     "@types/node": "^24.10.0",
     "eslint": "^10.17.0",
     "eslint-config-prettier": "^10.2.0",

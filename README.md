@@ -2,13 +2,19 @@
 
 A Chrome extension that remembers the fixes you find and helps you find them again by meaning.
 
-> **Current status: Phase 6 complete (quality and polish — tests, CI, dark mode).**  
+> **Current status: Phase 7 repository work complete (launch kit; store submission pending).**  
 > The extension side panel signs in with Google, saves fixes with the backend's
 > `/api/fixes` API, loads them on any device, and searches by meaning via
 > `POST /api/search` with click tracking. Phase 6 adds a persisted dark mode,
-> accessible controls, clearer empty states, a shared CI workflow, and a weekly
-> keep-alive workflow. The database migrations, dashboard, API routes, API/RLS
-> tests, and Playwright dashboard tests live on the `backend` branch.
+> accessible controls, clearer empty states, CI, and a weekly keep-alive workflow.
+> Phase 7 adds the Chrome Web Store launch kit: listing copy, permission
+> justifications, privacy-practices answers, store-sized screenshots and promo
+> tile, a tester guide, a feedback form, a 60-second demo-video script, narrow
+> release host permissions, and a store/review zip. The database migrations,
+> dashboard, `/privacy` policy page, API routes, API/RLS tests, Playwright
+> dashboard tests, `PRIVACY.md`, and `docs/deployment.md` live on the `backend`
+> branch. Remaining launch steps are manual: deploy, submit, record the demo video,
+> and collect real tester feedback.
 
 ## What works right now
 
@@ -43,6 +49,9 @@ A Chrome extension that remembers the fixes you find and helps you find them aga
 - Old Phase 1/2 local-only fixes are intentionally left untouched in Chrome storage and are
   not shown or uploaded.
 - Friendly validation, cancellation, expired-session, and configuration error messages.
+- Phase 7 launch kit: store screenshots/promo tile, store copy, permission
+  justifications, tester feedback kit, and a shareable build zip (see
+  [Launch and Chrome Web Store](#launch-and-chrome-web-store-phase-7)).
 
 ## Project structure (frontend branch)
 
@@ -83,9 +92,14 @@ A Chrome extension that remembers the fixes you find and helps you find them aga
 │   ├── ci.yml                         # format, lint, type-check, tests, build
 │   └── keep-alive.yml                 # weekly scheduled Supabase ping
 ├── docs/
-│   ├── phases/                        # Phase 1-6 write-ups
-│   └── screenshots/                   # extension login, save, saved fixes, dark mode
+│   ├── phases/                        # Phase 1-7 write-ups
+│   ├── screenshots/                   # extension side panel + store/ assets
+│   │   └── store/                     # 1280x800 store slides + 440x280 promo tile
+│   └── store/                         # listing, permissions, privacy, testers, demo
+├── scripts/
+│   └── capture-store-screenshots.mjs  # captures store assets from production build
 ├── PHASE_6.md
+├── PHASE_7.md
 ├── eslint.config.js
 ├── tsconfig.base.json
 └── package.json
@@ -149,8 +163,16 @@ Supabase client, so Row Level Security applies to every read and write. Only
 
 Screenshots are captured from the production build of the extension loaded in
 Edge/Chrome with the dedicated test account, with the email and avatar masked
-before saving. Dashboard screenshots (login, dashboard light/dark, settings) are
-on the `backend` branch under `docs/screenshots/`.
+before saving.
+
+Chrome Web Store assets live in `docs/screenshots/store/`: three 1280x800 slides
+(`01-save-a-fix-1280x800.png`, `02-search-by-meaning-1280x800.png`,
+`03-dark-mode-1280x800.png`) and a 440x280 promo tile
+(`promo-small-440x280.png`). Regenerate them from the production build with
+`npm run screenshots:store` (needs the extension build, local env files with the
+test user, and the backend running on `http://localhost:3000`). Dashboard
+screenshots (login, dashboard light/dark, settings, privacy) are on the `backend`
+branch under `docs/screenshots/`.
 
 ## Setup
 
@@ -183,9 +205,12 @@ WXT_PUBLIC_SUPABASE_ANON_KEY=your-publishable-or-anon-key
 WXT_PUBLIC_API_BASE_URL=http://localhost:3000
 ```
 
-`WXT_PUBLIC_API_BASE_URL` defaults to `http://localhost:3000` when omitted. When you deploy
-the backend later, point this at the HTTPS URL and add that origin to `host_permissions` in
-`apps/extension/wxt.config.ts`.
+`WXT_PUBLIC_API_BASE_URL` defaults to `http://localhost:3000` when omitted.
+`apps/extension/wxt.config.ts` derives `host_permissions` from
+`WXT_PUBLIC_SUPABASE_URL` and `WXT_PUBLIC_API_BASE_URL`, so pointing the API URL at
+your deployed HTTPS backend (and setting your Supabase project URL) automatically
+requests only those two origins in the built manifest — no manual manifest edit is
+needed. Rebuild after changing either value.
 
 Only the **public** publishable/anon key belongs here. Never put a service-role/secret key
 or `GEMINI_API_KEY` in the extension or commit `.env.local`.
@@ -316,18 +341,85 @@ The workflow file is identical on both branches so merge conflicts stay minimal.
 See [PHASE_6.md](PHASE_6.md) for the full layman and technical write-up and
 verification checklist.
 
+## Launch and Chrome Web Store (Phase 7)
+
+The repository-side launch kit is complete; the external store steps are manual.
+
+### Shareable review / store zip
+
+```bash
+npm run build
+npm run zip
+```
+
+This writes
+`apps/extension/.output/fixrecallextension-0.1.0-chrome.zip` (WXT's fixed name for
+this package/version; bump `apps/extension/package.json` for a new release) with
+`manifest.json` at the zip root. It can be uploaded directly to the Chrome Web
+Store or unzipped and loaded via `chrome://extensions` → **Developer mode** →
+**Load unpacked**. The zip is ignored by git (`.output/` is ignored).
+
+**Important:** a build made with `WXT_PUBLIC_API_BASE_URL=http://localhost:3000`
+only works while the backend runs locally. For friends without the backend, deploy
+it first (see `docs/deployment.md` on `backend`/`main`), set the deployed HTTPS URL,
+rebuild, and share that zip. Do not include `.env.local` or any secrets in the zip.
+For local review, a copy with a friendlier filename is kept at
+`release/fixrecall-extension-0.1.0-review.zip` (ignored by git; same contents as
+the WXT zip).
+
+### Store assets and docs (`docs/store/`)
+
+- [listing.md](docs/store/listing.md) — name, short/detailed descriptions, category,
+  single-purpose statement, asset order, release notes.
+- [permissions.md](docs/store/permissions.md) — plain-language justification for
+  every permission and host permission, no-remote-code answer.
+- [privacy-practices.md](docs/store/privacy-practices.md) — Chrome Web Store privacy
+  tab checklist, data-use matrix, retention/deletion, deployed `/privacy` URL.
+- [testing-and-feedback.md](docs/store/testing-and-feedback.md) — message to
+  testers, install steps, 10-minute review checklist, known limitations.
+- [feedback.md](docs/store/feedback.md) — rating questions, short-answer prompts,
+  bug template, triage guide.
+- [demo-video-script.md](docs/store/demo-video-script.md) — 60-second storyboard
+  with captions, optional voiceover, and shot checklist.
+- [.github/ISSUE_TEMPLATE/feedback.yml](.github/ISSUE_TEMPLATE/feedback.yml) — GitHub
+  feedback issue form.
+
+The public privacy policy is served at `/privacy` by the dashboard (source text
+`PRIVACY.md` on the `backend` branch); the support contact is configured with
+`NEXT_PUBLIC_SUPPORT_EMAIL`.
+
+### External launch steps still required
+
+1. Deploy the `backend` app (Vercel free tier is fine) using `docs/deployment.md`;
+   set production Supabase Auth redirect URLs and a real
+   `NEXT_PUBLIC_SUPPORT_EMAIL`.
+2. Build the extension with `WXT_PUBLIC_API_BASE_URL` set to the deployed HTTPS URL
+   and inspect the built manifest permissions/hosts.
+3. Create/verify the Chrome Web Store developer account, pay the one-time $5 fee,
+   upload the zip, and fill the listing with the docs/assets above.
+4. Record/upload the 60-second demo video and add it to the listing; submit for
+   review.
+5. Share the review zip with 10-20 developers and collect feedback.
+6. After approval, install from the store in a clean profile and smoke-test
+   login → save → search → dashboard.
+
+See [PHASE_7.md](PHASE_7.md) and
+[docs/phases/phase-7-launch.md](docs/phases/phase-7-launch.md).
+
 ## Scripts
 
-| Command                                        | What it does                            |
-| ---------------------------------------------- | --------------------------------------- |
-| `npm run dev`                                  | Start the extension in development mode |
-| `npm run build`                                | Build the production extension          |
-| `npm run typecheck`                            | Run strict TypeScript checks            |
-| `npm run lint`                                 | Run ESLint                              |
-| `npm run format`                               | Format files with Prettier              |
-| `npm run format:check`                         | Check formatting                        |
-| `npm run test`                                 | Run Vitest unit tests                   |
-| `npm run zip --workspace @fixrecall/extension` | Create a zip for the Chrome Web Store   |
+| Command                                        | What it does                              |
+| ---------------------------------------------- | ----------------------------------------- |
+| `npm run dev`                                  | Start the extension in development mode   |
+| `npm run build`                                | Build the production extension            |
+| `npm run zip`                                  | Create the store/review zip in `.output/` |
+| `npm run screenshots:store`                    | Recapture store screenshots + promo tile  |
+| `npm run typecheck`                            | Run strict TypeScript checks              |
+| `npm run lint`                                 | Run ESLint                                |
+| `npm run format`                               | Format files with Prettier                |
+| `npm run format:check`                         | Check formatting                          |
+| `npm run test`                                 | Run Vitest unit tests                     |
+| `npm run zip --workspace @fixrecall/extension` | Equivalent to `npm run zip`               |
 
 ## Shared data shapes
 
@@ -348,13 +440,8 @@ verification checklist.
 - [Phase 3 — Save and list API](docs/phases/phase-3-save-and-list-api.md)
 - [Phase 4 — Meaning-based search](docs/phases/phase-4-search.md)
 - [Phase 6 — Quality and polish](docs/phases/phase-6-quality-and-polish.md)
+- [Phase 7 — Launch](docs/phases/phase-7-launch.md)
 
 Phase 5 dashboard, click tracking, and evaluation write-ups live on the `backend`
-branch.
-
-## Next phase
-
-Phase 7 is launch: write the privacy policy (what is stored, what is sent to
-Gemini, how to delete data), prepare Chrome Web Store permission justifications
-and store screenshots, pay the one-time fee, submit the extension, and share a
-loadable build with 10–20 developers while collecting feedback.
+branch, along with the Phase 6 backend write-up and the `/privacy` page/deployment
+guide used in Phase 7.

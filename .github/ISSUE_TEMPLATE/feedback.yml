@@ -1,0 +1,58 @@
+name: Review build feedback
+description: Share feedback or a bug from testing the FixRecall review build
+title: '[Feedback] '
+labels: ['feedback']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reviewing FixRecall! Please do **not** include your Google email, tokens, API keys, passwords, or sensitive fix contents. Mask email/avatar in screenshots.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What kind of feedback is this?
+      options:
+        - Bug
+        - Confusing experience / wording
+        - Search did not find a saved fix
+        - Feature request
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What were you trying to do, and what happened instead?
+      placeholder: I selected an error on a page and chose Save to FixRecall, then...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+      placeholder: The side panel should open with the selected text prefilled.
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and OS
+      placeholder: Chrome 130 on Windows 11
+    validations:
+      required: true
+  - type: dropdown
+    id: rating
+    attributes:
+      label: How useful would FixRecall be in your debugging workflow?
+      options:
+        - '5 - Very useful'
+        - '4 - Useful'
+        - '3 - Maybe'
+        - '2 - Not very useful'
+        - '1 - Not useful'
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else?
+      description: Screenshots (email/avatar masked), console errors, or the search query and fix topic if search missed.
