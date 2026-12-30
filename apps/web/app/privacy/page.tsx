@@ -11,10 +11,10 @@ export const metadata = {
     'How FixRecall collects, uses, stores, and deletes your account data and saved fixes.',
 };
 
-const SECTION_HEADING = 'text-lg font-semibold tracking-tight text-slate-900 dark:text-white';
-const BODY_TEXT = 'text-sm leading-relaxed text-slate-600 dark:text-slate-300';
+const SECTION_HEADING = 'text-base font-semibold tracking-[-0.01em] text-[var(--fr-text)]';
+const BODY_TEXT = 'text-sm leading-relaxed text-[var(--fr-text-secondary)]';
 const BULLET_LIST =
-  'mt-2 list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-slate-600 dark:text-slate-300';
+  'mt-2 list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-[var(--fr-text-secondary)]';
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -29,58 +29,57 @@ export default function PrivacyPage() {
   const supportEmail = getSupportEmail();
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen bg-[var(--fr-page)]">
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-white focus:px-3 focus:py-2 focus:text-sm focus:font-semibold focus:text-indigo-700 focus:shadow-lg dark:focus:bg-slate-900 dark:focus:text-indigo-300"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:border focus:border-[var(--fr-border-strong)] focus:bg-[var(--fr-card)] focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-[var(--fr-text)] focus:shadow-[var(--fr-shadow-elevated)]"
       >
         Skip to main content
       </a>
 
-      <header className="relative overflow-hidden bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-600 text-white dark:from-indigo-800 dark:via-violet-900 dark:to-slate-900">
-        <div
-          className="pointer-events-none absolute -right-12 -top-20 h-64 w-64 rounded-full bg-white/15 blur-3xl dark:bg-indigo-400/10"
-          aria-hidden="true"
-        />
-        <div className="relative mx-auto flex max-w-3xl flex-wrap items-center gap-3 px-4 py-5 sm:px-6">
+      <header className="border-b border-[var(--fr-border)] bg-[var(--fr-card)] dark:bg-[var(--fr-deep)]">
+        <div className="mx-auto flex h-14 max-w-3xl items-center justify-between gap-4 px-4 sm:px-6">
           <Link
             href="/login"
-            className="flex items-center gap-3 rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+            className="flex items-center gap-2.5 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--fr-accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--fr-card)]"
           >
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/25 backdrop-blur">
-              <LogoIcon className="h-6 w-6" />
-            </div>
-            <div className="min-w-0">
-              <p className="text-lg font-bold leading-tight tracking-tight">FixRecall</p>
-              <p className="text-xs text-indigo-100">Privacy Policy</p>
-            </div>
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[7px] bg-[var(--fr-primary-bg)] text-[var(--fr-primary-fg)]">
+              <LogoIcon className="h-4 w-4" />
+            </span>
+            <span className="text-[15px] font-semibold tracking-[-0.01em] text-[var(--fr-text)]">
+              FixRecall
+            </span>
+            <span className="text-sm text-[var(--fr-text-muted)]" aria-hidden="true">
+              /
+            </span>
+            <span className="text-[13px] font-medium text-[var(--fr-text-secondary)]">
+              Privacy Policy
+            </span>
           </Link>
 
-          <nav aria-label="Privacy policy navigation" className="ml-auto flex items-center gap-2">
+          <nav aria-label="Privacy policy navigation" className="flex items-center gap-2">
             <Link
               href="/login"
-              className="rounded-lg px-3 py-1.5 text-sm font-medium text-indigo-100 transition hover:bg-white/10 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+              className="inline-flex h-9 items-center rounded-lg border border-[var(--fr-border)] bg-[var(--fr-card)] px-3 text-[13px] font-medium text-[var(--fr-text-secondary)] shadow-[var(--fr-shadow-card)] transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[var(--fr-border-strong)] hover:bg-[var(--fr-raised)] hover:text-[var(--fr-text)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--fr-accent)]"
             >
               Sign in
             </Link>
-            <ThemeToggle onGradient />
+            <ThemeToggle />
           </nav>
         </div>
       </header>
 
-      <main id="main-content" className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
-        <article className="rounded-3xl border border-slate-200/80 bg-white/80 p-6 shadow-xl shadow-slate-900/5 backdrop-blur dark:border-slate-800 dark:bg-slate-900/70 dark:shadow-black/30 sm:p-10">
-          <p className="text-xs font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-300">
-            FixRecall privacy policy
-          </p>
-          <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
+      <main id="main-content" className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
+        <article className="rounded-xl border border-[var(--fr-border)] bg-[var(--fr-card)] p-6 shadow-[var(--fr-shadow-card)] sm:p-10">
+          <p className="text-xs font-medium text-[var(--fr-accent-ink)]">Privacy policy</p>
+          <h1 className="mt-1.5 text-[28px] font-medium leading-tight tracking-[-0.02em] text-[var(--fr-text)]">
             Privacy Policy
           </h1>
-          <p className="mt-2 text-xs text-slate-400 dark:text-slate-500">
+          <p className="mt-2 font-mono text-xs text-[var(--fr-text-muted)]">
             Last updated: {PRIVACY_POLICY_UPDATED}
           </p>
 
-          <div className="mt-8 space-y-8">
+          <div className="mt-8 space-y-7">
             <Section title="Overview">
               <p className={BODY_TEXT}>
                 FixRecall is a Chrome extension and web dashboard that help you save fixes you find
@@ -93,7 +92,7 @@ export default function PrivacyPage() {
             <Section title="Information we collect">
               <ul className={BULLET_LIST}>
                 <li>
-                  <strong className="font-semibold text-slate-800 dark:text-slate-100">
+                  <strong className="font-semibold text-[var(--fr-text)]">
                     Account information.
                   </strong>{' '}
                   When you sign in with Google, Supabase Auth shares your email address and a unique
@@ -101,23 +100,19 @@ export default function PrivacyPage() {
                   Sign-in uses Google OAuth through Supabase Auth.
                 </li>
                 <li>
-                  <strong className="font-semibold text-slate-800 dark:text-slate-100">
-                    Fixes you save.
-                  </strong>{' '}
+                  <strong className="font-semibold text-[var(--fr-text)]">Fixes you save.</strong>{' '}
                   The title, error text, solution, note, tags, source URL, source domain, and
                   timestamps you enter or capture in the extension. We also store a generated
                   numerical embedding (a list of numbers representing the meaning of the text).
                 </li>
                 <li>
-                  <strong className="font-semibold text-slate-800 dark:text-slate-100">
-                    Search activity.
-                  </strong>{' '}
+                  <strong className="font-semibold text-[var(--fr-text)]">Search activity.</strong>{' '}
                   The text of searches you run in the side panel, the IDs of the results shown, and
                   the result you clicked (if any). This is used to evaluate and improve search
                   quality.
                 </li>
                 <li>
-                  <strong className="font-semibold text-slate-800 dark:text-slate-100">
+                  <strong className="font-semibold text-[var(--fr-text)]">
                     Local browser data.
                   </strong>{' '}
                   The extension stores your Supabase session, a pending right-click capture, and
@@ -127,11 +122,9 @@ export default function PrivacyPage() {
                   to FixRecall&quot;.
                 </li>
                 <li>
-                  <strong className="font-semibold text-slate-800 dark:text-slate-100">
-                    Service logs.
-                  </strong>{' '}
-                  Our database and hosting providers (Supabase and, when deployed, Vercel) may
-                  process standard technical data such as IP address, browser metadata, and request
+                  <strong className="font-semibold text-[var(--fr-text)]">Service logs.</strong> Our
+                  database and hosting providers (Supabase and, when deployed, Vercel) may process
+                  standard technical data such as IP address, browser metadata, and request
                   timestamps to operate and secure the service.
                 </li>
               </ul>
@@ -154,7 +147,7 @@ export default function PrivacyPage() {
             <Section title="Google Gemini and embeddings">
               <p className={BODY_TEXT}>
                 FixRecall uses Google&apos;s Gemini API (the{' '}
-                <code className="rounded bg-slate-100 px-1 py-0.5 text-xs dark:bg-slate-800">
+                <code className="rounded bg-[var(--fr-raised)] px-1.5 py-0.5 font-mono text-xs text-[var(--fr-text)]">
                   gemini-embedding-001
                 </code>{' '}
                 embedding model) to turn fix text and search queries into numerical vectors. When
@@ -188,22 +181,16 @@ export default function PrivacyPage() {
               </p>
               <ul className={BULLET_LIST}>
                 <li>
-                  <strong className="font-semibold text-slate-800 dark:text-slate-100">
-                    Supabase
-                  </strong>{' '}
-                  for authentication, database storage, and vector search.
+                  <strong className="font-semibold text-[var(--fr-text)]">Supabase</strong> for
+                  authentication, database storage, and vector search.
                 </li>
                 <li>
-                  <strong className="font-semibold text-slate-800 dark:text-slate-100">
-                    Google
-                  </strong>{' '}
-                  for Google sign-in and Gemini embeddings.
+                  <strong className="font-semibold text-[var(--fr-text)]">Google</strong> for Google
+                  sign-in and Gemini embeddings.
                 </li>
                 <li>
-                  <strong className="font-semibold text-slate-800 dark:text-slate-100">
-                    Vercel
-                  </strong>{' '}
-                  for hosting the dashboard and API when deployed.
+                  <strong className="font-semibold text-[var(--fr-text)]">Vercel</strong> for
+                  hosting the dashboard and API when deployed.
                 </li>
               </ul>
               <p className={BODY_TEXT}>
@@ -216,10 +203,10 @@ export default function PrivacyPage() {
               <p className={BODY_TEXT}>
                 We keep your account information, fixes, embeddings, and search events until you
                 delete your account. You can delete your account from the dashboard&apos;s Settings
-                page by typing <strong className="font-semibold">DELETE</strong> to confirm.
-                Deleting your account permanently removes your Supabase Auth account and cascades to
-                your fixes and search events. You can download a JSON export of all your fixes first
-                from the same page.
+                page by typing <strong className="font-mono font-semibold">DELETE</strong> to
+                confirm. Deleting your account permanently removes your Supabase Auth account and
+                cascades to your fixes and search events. You can download a JSON export of all your
+                fixes first from the same page.
               </p>
               <p className={BODY_TEXT}>
                 Browser-local data remains in Chrome until you sign out, clear extension data, or
@@ -237,7 +224,7 @@ export default function PrivacyPage() {
                   Contact us at{' '}
                   <a
                     href={`mailto:${supportEmail}`}
-                    className="font-medium text-indigo-600 underline decoration-indigo-300 underline-offset-2 hover:text-indigo-700 dark:text-indigo-300 dark:decoration-indigo-500/60 dark:hover:text-indigo-200"
+                    className="font-medium text-[var(--fr-accent-ink)] underline decoration-[var(--fr-border-strong)] underline-offset-2 transition-colors duration-150 hover:text-[var(--fr-accent)]"
                   >
                     {supportEmail}
                   </a>{' '}
@@ -266,7 +253,7 @@ export default function PrivacyPage() {
                 Questions about this policy or your data? Email{' '}
                 <a
                   href={`mailto:${supportEmail}`}
-                  className="font-medium text-indigo-600 underline decoration-indigo-300 underline-offset-2 hover:text-indigo-700 dark:text-indigo-300 dark:decoration-indigo-500/60 dark:hover:text-indigo-200"
+                  className="font-medium text-[var(--fr-accent-ink)] underline decoration-[var(--fr-border-strong)] underline-offset-2 transition-colors duration-150 hover:text-[var(--fr-accent)]"
                 >
                   {supportEmail}
                 </a>
@@ -275,10 +262,10 @@ export default function PrivacyPage() {
             </Section>
           </div>
 
-          <div className="mt-10 border-t border-slate-100 pt-6 dark:border-slate-800">
+          <div className="mt-8 border-t border-[var(--fr-border)] pt-6">
             <Link
               href="/login"
-              className="inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-600 hover:text-indigo-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 dark:text-indigo-300 dark:hover:text-indigo-200"
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--fr-accent-ink)] transition-colors duration-150 hover:text-[var(--fr-accent)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--fr-accent)]"
             >
               ← Back to sign in
             </Link>

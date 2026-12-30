@@ -352,30 +352,37 @@ export default function App() {
   const initial = email.slice(0, 1).toUpperCase();
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+    <div className="min-h-screen bg-[var(--fr-page)] text-[var(--fr-text)]">
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-white focus:px-3 focus:py-2 focus:text-xs focus:font-semibold focus:text-indigo-700 focus:shadow-lg dark:focus:bg-slate-900 dark:focus:text-indigo-300"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:border focus:border-[var(--fr-border-strong)] focus:bg-[var(--fr-card)] focus:px-3 focus:py-2 focus:text-xs focus:font-medium focus:text-[var(--fr-text)]"
       >
         Skip to main content
       </a>
-      <header className="relative overflow-hidden bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-600 px-4 pb-5 pt-4 text-white dark:from-indigo-800 dark:via-violet-900 dark:to-slate-900">
-        <div
-          className="pointer-events-none absolute -right-8 -top-10 h-28 w-28 rounded-full bg-white/15 blur-2xl dark:bg-indigo-400/10"
-          aria-hidden="true"
-        />
-        <div className="relative flex items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/25 backdrop-blur">
-            <LogoIcon className="h-6 w-6" />
+
+      <header className="border-b border-[var(--fr-border)] bg-[var(--fr-card)] dark:bg-[var(--fr-deep)]">
+        <div className="flex h-[52px] items-center justify-between gap-3 px-4">
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-[6px] bg-[var(--fr-primary-bg)] text-[var(--fr-primary-fg)]">
+              <LogoIcon className="h-3.5 w-3.5" />
+            </span>
+            <h1 className="text-[14.5px] font-semibold tracking-[-0.01em] text-[var(--fr-text)]">
+              FixRecall
+            </h1>
           </div>
-          <div className="min-w-0">
-            <h1 className="text-lg font-bold tracking-tight">FixRecall</h1>
-            <p className="text-xs text-indigo-100">Remember every fix.</p>
+
+          <div className="flex shrink-0 items-center gap-2.5">
+            <span className="inline-flex items-center gap-1.5 text-xs text-[var(--fr-text-secondary)]">
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  user ? 'bg-[var(--fr-success)]' : 'bg-[var(--fr-text-muted)]'
+                }`}
+                aria-hidden="true"
+              />
+              {user ? 'Synced' : 'Sign in'}
+            </span>
+            <ThemeToggle />
           </div>
-          <span className="ml-auto shrink-0 rounded-full bg-white/15 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide ring-1 ring-white/20">
-            {user ? 'Synced' : 'Sign in'}
-          </span>
-          <ThemeToggle onGradient />
         </div>
       </header>
 
@@ -387,10 +394,10 @@ export default function App() {
           className="flex flex-col items-center justify-center gap-3 px-4 py-16 text-center"
         >
           <div
-            className="h-6 w-6 animate-spin rounded-full border-2 border-indigo-200 border-t-indigo-600 dark:border-indigo-500/30 dark:border-t-indigo-400"
+            className="h-5 w-5 animate-spin rounded-full border-2 border-[var(--fr-border-strong)] border-t-[var(--fr-accent)]"
             aria-hidden="true"
           />
-          <p className="text-xs text-slate-500 dark:text-slate-400">Checking your session…</p>
+          <p className="text-xs text-[var(--fr-text-muted)]">Checking your session…</p>
         </main>
       ) : !user ? (
         <LoginScreen
@@ -401,29 +408,22 @@ export default function App() {
           }}
         />
       ) : (
-        <main id="main-content" className="space-y-5 px-4 py-4">
+        <main id="main-content" className="space-y-4 px-4 py-4">
           {authError ? (
             <div
               role="alert"
-              className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-200"
+              className="rounded-lg border border-[var(--fr-danger-border)] bg-[var(--fr-danger-soft)] px-3 py-2.5 text-xs text-[var(--fr-danger-ink)]"
             >
               {authError}
             </div>
           ) : null}
 
-          <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-            <div className="flex min-w-0 items-center gap-2.5">
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-xs font-bold text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300">
+          <div className="flex items-center justify-between gap-2 rounded-lg border border-[var(--fr-border)] bg-[var(--fr-card)] px-3 py-2 shadow-[var(--fr-shadow-card)]">
+            <div className="flex min-w-0 items-center gap-2">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[5px] border border-[var(--fr-border)] bg-[var(--fr-raised)] text-[11px] font-semibold text-[var(--fr-text)]">
                 {initial}
               </span>
-              <div className="min-w-0">
-                <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">
-                  Signed in
-                </p>
-                <p className="truncate text-xs font-medium text-slate-700 dark:text-slate-200">
-                  {email}
-                </p>
-              </div>
+              <p className="truncate text-[12.5px] font-medium text-[var(--fr-text)]">{email}</p>
             </div>
             <button
               type="button"
@@ -431,7 +431,7 @@ export default function App() {
                 void handleSignOut();
               }}
               disabled={signingOut}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-slate-600 dark:hover:bg-slate-800 dark:hover:text-white"
+              className="inline-flex h-7 shrink-0 items-center gap-1 rounded-md border border-[var(--fr-border)] bg-[var(--fr-card)] px-2 text-xs font-medium text-[var(--fr-text-secondary)] transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[var(--fr-border-strong)] hover:bg-[var(--fr-raised)] hover:text-[var(--fr-text)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--fr-accent)] disabled:cursor-not-allowed disabled:opacity-50"
             >
               <LogOutIcon className="h-3.5 w-3.5" />
               {signingOut ? 'Signing out…' : 'Sign out'}
@@ -476,7 +476,7 @@ export default function App() {
         </main>
       )}
 
-      <footer className="px-4 pb-5 text-center text-[10px] text-slate-400 dark:text-slate-500">
+      <footer className="px-4 pb-5 pt-1 text-center text-[11px] text-[var(--fr-text-muted)]">
         Search by meaning or exact error code
       </footer>
     </div>

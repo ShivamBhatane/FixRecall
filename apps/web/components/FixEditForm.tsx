@@ -14,9 +14,9 @@ interface FixEditFormProps {
 }
 
 const inputClass =
-  'w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:ring-indigo-500/30';
-const labelClass = 'block text-xs font-semibold text-slate-600 dark:text-slate-300';
-const hintClass = 'text-[11px] text-slate-400 dark:text-slate-500';
+  'w-full rounded-lg border border-[var(--fr-border-strong)] bg-[var(--fr-page)] px-3 py-2 text-sm text-[var(--fr-text)] outline-none transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] placeholder:text-[var(--fr-text-muted)] focus:border-[var(--fr-accent)] focus:ring-2 focus:ring-[var(--fr-accent-soft)]';
+const labelClass = 'block text-xs font-medium text-[var(--fr-text-secondary)]';
+const hintClass = 'text-[11.5px] text-[var(--fr-text-muted)]';
 
 function describeError(error: unknown): { message: string; details: string[] } {
   if (error instanceof ApiClientError) {
@@ -73,10 +73,10 @@ export function FixEditForm({ fix, onCancel, onSaved }: FixEditFormProps) {
       aria-label={`Edit ${fix.title}`}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-base font-semibold tracking-tight text-slate-900 dark:text-white">
+        <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-[var(--fr-text)]">
           Edit fix
         </h2>
-        <span className="text-xs text-slate-400 dark:text-slate-500">
+        <span className="text-xs text-[var(--fr-text-muted)]">
           Changes are saved to your account
         </span>
       </div>
@@ -84,7 +84,7 @@ export function FixEditForm({ fix, onCancel, onSaved }: FixEditFormProps) {
       {errorMessage ? (
         <div
           role="alert"
-          className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-3 text-xs leading-relaxed text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-200"
+          className="rounded-lg border border-[var(--fr-danger-border)] bg-[var(--fr-danger-soft)] px-3.5 py-3 text-xs leading-relaxed text-[var(--fr-danger-ink)]"
         >
           <p className="font-semibold">{errorMessage}</p>
           {errorDetails.length > 0 ? (
@@ -123,7 +123,7 @@ export function FixEditForm({ fix, onCancel, onSaved }: FixEditFormProps) {
           onChange={(event) => setErrorText(event.target.value)}
           rows={3}
           maxLength={5000}
-          className={`mt-1 resize-y font-mono text-xs ${inputClass}`}
+          className={`mt-1 resize-y font-mono text-[12.5px] ${inputClass}`}
         />
       </div>
 
@@ -180,7 +180,7 @@ export function FixEditForm({ fix, onCancel, onSaved }: FixEditFormProps) {
             onChange={(event) => setTagsInput(event.target.value)}
             placeholder="cors, http, localhost"
             aria-describedby={`edit-tags-hint-${fix.id}`}
-            className={`mt-1 ${inputClass}`}
+            className={`mt-1 font-mono text-[12.5px] ${inputClass}`}
           />
           <p id={`edit-tags-hint-${fix.id}`} className={`mt-1 ${hintClass}`}>
             Comma-separated, up to {MAX_TAGS} tags, {MAX_TAG_LENGTH} characters each.
@@ -193,7 +193,7 @@ export function FixEditForm({ fix, onCancel, onSaved }: FixEditFormProps) {
           type="submit"
           disabled={saving}
           aria-busy={saving}
-          className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-indigo-500 dark:hover:bg-indigo-400 dark:focus-visible:ring-offset-slate-900"
+          className="inline-flex h-9 items-center gap-2 rounded-lg bg-[var(--fr-primary-bg)] px-4 text-[13px] font-medium text-[var(--fr-primary-fg)] transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-[var(--fr-primary-hover)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--fr-accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--fr-card)] disabled:cursor-not-allowed disabled:opacity-50"
         >
           {saving ? 'Saving…' : 'Save changes'}
         </button>
@@ -201,7 +201,7 @@ export function FixEditForm({ fix, onCancel, onSaved }: FixEditFormProps) {
           type="button"
           onClick={onCancel}
           disabled={saving}
-          className="inline-flex items-center rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-600 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-slate-600 dark:hover:bg-slate-800 dark:hover:text-white"
+          className="inline-flex h-9 items-center rounded-lg border border-[var(--fr-border)] bg-[var(--fr-card)] px-4 text-[13px] font-medium text-[var(--fr-text-secondary)] shadow-[var(--fr-shadow-card)] transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[var(--fr-border-strong)] hover:bg-[var(--fr-raised)] hover:text-[var(--fr-text)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--fr-accent)] disabled:cursor-not-allowed disabled:opacity-50"
         >
           Cancel
         </button>

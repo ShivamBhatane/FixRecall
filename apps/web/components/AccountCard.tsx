@@ -11,21 +11,19 @@ export function AccountCard({ email, userId }: AccountCardProps) {
   return (
     <section
       aria-label="Signed-in account"
-      className="flex flex-col gap-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:flex-row sm:items-center sm:justify-between sm:p-6"
+      className="flex flex-col gap-3 rounded-xl border border-[var(--fr-border)] bg-[var(--fr-card)] px-4 py-3 shadow-[var(--fr-shadow-card)] sm:flex-row sm:items-center sm:justify-between"
     >
-      <div className="flex min-w-0 items-center gap-4">
+      <div className="flex min-w-0 items-center gap-3">
         <span
           aria-hidden="true"
-          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 text-base font-bold text-white shadow-sm"
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--fr-border)] bg-[var(--fr-raised)] text-[13px] font-semibold text-[var(--fr-text)]"
         >
           {initial}
         </span>
-        <div className="min-w-0">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-            Signed in as
-          </p>
-          <p className="truncate text-base font-semibold text-slate-900 dark:text-white">{email}</p>
-          <p className="mt-0.5 truncate font-mono text-[11px] text-slate-400 dark:text-slate-500">
+        <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5">
+          <span className="text-[13px] text-[var(--fr-text-muted)]">Signed in as</span>
+          <p className="truncate text-sm font-semibold text-[var(--fr-text)]">{email}</p>
+          <p className="truncate font-mono text-xs tabular-nums text-[var(--fr-text-muted)]">
             Account ID {userId.slice(0, 8)}…{userId.slice(-4)}
           </p>
         </div>

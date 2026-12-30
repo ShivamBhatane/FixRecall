@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 
+import { LogoIcon } from '@/components/Icons';
 import { LoginPanel } from '@/components/LoginPanel';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { describeLoginError } from '@/lib/auth/errors';
@@ -41,119 +42,75 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   }
 
   return (
-    <main className="relative flex min-h-screen items-center justify-center overflow-hidden px-4 py-10">
-      <div className="absolute right-4 top-4 z-20">
+    <main className="relative flex min-h-screen flex-col items-center justify-center bg-[var(--fr-page)] px-4 py-12">
+      <div className="absolute right-4 top-4 sm:right-6 sm:top-6">
         <ThemeToggle />
       </div>
-      <div
-        className="pointer-events-none absolute -left-24 top-[-6rem] h-80 w-80 rounded-full bg-indigo-200/50 blur-3xl dark:bg-indigo-600/20"
-        aria-hidden="true"
-      />
-      <div
-        className="pointer-events-none absolute -right-24 bottom-[-8rem] h-96 w-96 rounded-full bg-fuchsia-200/40 blur-3xl dark:bg-fuchsia-700/15"
-        aria-hidden="true"
-      />
-      <div className="relative w-full max-w-5xl">
-        <div className="mb-6 flex items-center justify-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white shadow-sm">
-            <svg viewBox="0 0 24 24" fill="none" className="h-5 w-5" aria-hidden="true">
-              <path
-                d="M7 4.75h7.25a2.5 2.5 0 0 1 2.5 2.5v11.5L12 15.6l-4.75 3.15V4.75Z"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinejoin="round"
-              />
-              <path
-                d="m9.25 10.25 1.85 1.85 3.65-3.85"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </div>
-          <span className="text-lg font-bold tracking-tight text-slate-900 dark:text-white">
-            FixRecall
-          </span>
-        </div>
 
-        <div className="grid items-stretch gap-6 rounded-3xl border border-slate-200/80 bg-white/70 p-3 shadow-2xl shadow-slate-900/5 backdrop-blur dark:border-slate-800 dark:bg-slate-900/70 dark:shadow-black/30 sm:p-4 lg:grid-cols-[1.05fr_1fr]">
-          <section className="relative hidden overflow-hidden rounded-2xl bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-600 p-8 text-white dark:from-indigo-800 dark:via-violet-900 dark:to-slate-900 lg:flex lg:flex-col lg:justify-between">
-            <div
-              className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-white/15 blur-2xl"
-              aria-hidden="true"
-            />
-            <div
-              className="pointer-events-none absolute -bottom-20 -left-10 h-64 w-64 rounded-full bg-fuchsia-400/25 blur-3xl"
-              aria-hidden="true"
-            />
-            <div className="relative">
-              <span className="inline-flex items-center rounded-full bg-white/15 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider ring-1 ring-white/25">
-                FixRecall account
-              </span>
-              <h2 className="mt-5 text-3xl font-bold leading-tight tracking-tight">
+      <div className="w-full max-w-[980px]">
+        <div className="grid overflow-hidden rounded-[14px] border border-[var(--fr-border)] bg-[var(--fr-card)] shadow-[var(--fr-shadow-elevated)] lg:grid-cols-[1.08fr_1fr]">
+          <section className="hidden flex-col justify-between gap-7 border-r border-[var(--fr-border)] bg-[#141415] p-9 text-[#ededed] dark:bg-[#0f0f10] lg:flex">
+            <div>
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-7 w-7 items-center justify-center rounded-[7px] bg-[#ededed] text-[#141415]">
+                  <LogoIcon className="h-4 w-4" />
+                </span>
+                <span className="text-[15px] font-semibold tracking-[-0.01em]">FixRecall</span>
+              </div>
+
+              <h2 className="mt-7 text-[28px] font-medium leading-[1.15] tracking-[-0.025em] text-[#ededed]">
                 Remember every fix.
                 <br />
                 Find it when it matters.
               </h2>
-              <p className="mt-4 max-w-sm text-sm leading-relaxed text-indigo-100">
-                Save the error messages and solutions you run into while working on the web, then
-                search them again in plain language.
+              <p className="mt-3 max-w-sm text-sm leading-relaxed text-[#a1a1a6]">
+                Save the error messages and solutions you find while debugging, then recall them
+                later in plain language.
               </p>
             </div>
 
-            <div className="relative mt-10 space-y-4">
-              <div className="flex items-start gap-3">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/20">
-                  <span className="text-sm font-semibold">1</span>
-                </div>
-                <div>
-                  <p className="text-sm font-semibold">Capture in the extension</p>
-                  <p className="mt-0.5 text-xs text-indigo-100">
-                    Highlight an error, right-click, and save the fix.
-                  </p>
-                </div>
+            <div className="space-y-2.5 rounded-[10px] border border-white/10 bg-[#19191b] p-3.5">
+              <div className="flex items-center justify-between font-mono text-xs text-[#85858b]">
+                <span>pgvector operator missing</span>
+                <span>#postgres</span>
               </div>
-              <div className="flex items-start gap-3">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/20">
-                  <span className="text-sm font-semibold">2</span>
-                </div>
-                <div>
-                  <p className="text-sm font-semibold">Keep one account</p>
-                  <p className="mt-0.5 text-xs text-indigo-100">
-                    The same Google login works in the side panel and here.
-                  </p>
-                </div>
+              <div className="rounded-md border border-white/10 border-l-2 border-l-[#e5484d] bg-[#131315] px-2.5 py-2 font-mono text-xs leading-relaxed text-[#a1a1a6]">
+                ERROR: operator does not exist: vector &lt;=&gt; vector
               </div>
-              <div className="flex items-start gap-3">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/20">
-                  <span className="text-sm font-semibold">3</span>
-                </div>
-                <div>
-                  <p className="text-sm font-semibold">Private by default</p>
-                  <p className="mt-0.5 text-xs text-indigo-100">
-                    Database rules keep every row tied to its owner.
-                  </p>
-                </div>
+              <div className="border-l-2 border-[#4cc38a] py-0.5 pl-2.5 text-xs leading-relaxed text-[#ededed]">
+                Qualify operator(extensions.&lt;=&gt;) when search_path is empty.
+              </div>
+            </div>
+
+            <div className="grid grid-cols-3 gap-3 border-t border-white/10 pt-4 text-xs">
+              <div>
+                <p className="font-mono text-[11px] tabular-nums text-[#60a5fa]">01</p>
+                <p className="mt-1 font-medium text-[#ededed]">Right-click capture</p>
+              </div>
+              <div>
+                <p className="font-mono text-[11px] tabular-nums text-[#60a5fa]">02</p>
+                <p className="mt-1 font-medium text-[#ededed]">Meaning search</p>
+              </div>
+              <div>
+                <p className="font-mono text-[11px] tabular-nums text-[#60a5fa]">03</p>
+                <p className="mt-1 font-medium text-[#ededed]">Private RLS rows</p>
               </div>
             </div>
           </section>
 
-          <div className="flex items-center justify-center p-2 sm:p-6">
-            <LoginPanel
-              configured={configured}
-              initialError={describeLoginError(errorCode)}
-              initialNotice={notice}
-              nextPath={nextPath}
-            />
-          </div>
+          <LoginPanel
+            configured={configured}
+            initialError={describeLoginError(errorCode)}
+            initialNotice={notice}
+            nextPath={nextPath}
+          />
         </div>
 
-        <p className="mt-6 text-center text-xs text-slate-400 dark:text-slate-500">
+        <p className="mt-6 text-center text-xs text-[var(--fr-text-muted)]">
           FixRecall dashboard ·{' '}
           <Link
             href="/privacy"
-            className="rounded underline-offset-2 hover:text-slate-600 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 dark:hover:text-slate-300"
+            className="rounded underline-offset-2 transition-colors duration-150 hover:text-[var(--fr-text)] hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--fr-accent)]"
           >
             Privacy policy
           </Link>

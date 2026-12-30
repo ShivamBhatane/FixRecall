@@ -3,7 +3,7 @@
 import type { Fix } from '@fixrecall/shared';
 
 import { FixEditForm } from '@/components/FixEditForm';
-import { PencilIcon, TrashIcon } from '@/components/Icons';
+import { CheckIcon, ExternalLinkIcon, PencilIcon, TrashIcon } from '@/components/Icons';
 
 interface FixCardProps {
   fix: Fix;
@@ -38,7 +38,7 @@ export function FixCard({
 }: FixCardProps) {
   if (editing) {
     return (
-      <article className="rounded-2xl border border-indigo-200 bg-white p-5 shadow-sm dark:border-indigo-500/40 dark:bg-slate-900">
+      <article className="rounded-xl border border-[var(--fr-accent)] bg-[var(--fr-card)] p-5 shadow-[var(--fr-shadow-card)]">
         <FixEditForm fix={fix} onCancel={onCancelEdit} onSaved={onSaved} />
       </article>
     );
@@ -50,27 +50,33 @@ export function FixCard({
   return (
     <article
       aria-labelledby={titleId}
-      className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900"
+      className="rounded-xl border border-[var(--fr-border)] bg-[var(--fr-card)] p-5 shadow-[var(--fr-shadow-card)]"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h2
             id={titleId}
-            className="break-words text-base font-semibold tracking-tight text-slate-900 dark:text-white"
+            className="break-words text-[15px] font-semibold leading-snug tracking-[-0.01em] text-[var(--fr-text)]"
           >
             {fix.title}
           </h2>
-          <p className="mt-1 text-xs text-slate-400 dark:text-slate-500">
+          <p className="mt-1 text-xs tabular-nums text-[var(--fr-text-muted)]">
             Saved {formatDate(fix.createdAt)}
-            {fix.sourceDomain ? ` · ${fix.sourceDomain}` : ''}
+            {fix.sourceDomain ? (
+              <>
+                <span aria-hidden="true"> · </span>
+                <span className="font-mono">{fix.sourceDomain}</span>
+              </>
+            ) : null}
           </p>
         </div>
+
         <div className="flex shrink-0 items-center gap-2">
           <button
             type="button"
             onClick={onEdit}
             disabled={pendingDelete || deleting}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-slate-600 dark:hover:bg-slate-800 dark:hover:text-white"
+            className="inline-flex h-[30px] items-center gap-1.5 rounded-[7px] border border-[var(--fr-border)] bg-[var(--fr-card)] px-2.5 text-xs font-medium text-[var(--fr-text-secondary)] shadow-[var(--fr-shadow-card)] transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[var(--fr-border-strong)] hover:bg-[var(--fr-raised)] hover:text-[var(--fr-text)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--fr-accent)] disabled:cursor-not-allowed disabled:opacity-45"
           >
             <PencilIcon className="h-3.5 w-3.5" />
             Edit
@@ -79,7 +85,7 @@ export function FixCard({
             type="button"
             onClick={onRequestDelete}
             disabled={pendingDelete || deleting}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 shadow-sm transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-rose-800 dark:hover:bg-rose-950/40 dark:hover:text-rose-200"
+            className="inline-flex h-[30px] items-center gap-1.5 rounded-[7px] border border-[var(--fr-border)] bg-[var(--fr-card)] px-2.5 text-xs font-medium text-[var(--fr-text-secondary)] shadow-[var(--fr-shadow-card)] transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[var(--fr-danger-border)] hover:bg-[var(--fr-danger-soft)] hover:text-[var(--fr-danger-ink)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--fr-danger)] disabled:cursor-not-allowed disabled:opacity-45"
           >
             <TrashIcon className="h-3.5 w-3.5" />
             Delete
@@ -87,62 +93,65 @@ export function FixCard({
         </div>
       </div>
 
-      {fix.tags.length > 0 ? (
-        <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Tags">
-          {fix.tags.map((tag) => (
-            <li
-              key={tag}
-              className="rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-medium text-indigo-700 ring-1 ring-indigo-100 dark:bg-indigo-500/15 dark:text-indigo-300 dark:ring-indigo-500/20"
-            >
-              #{tag}
-            </li>
-          ))}
-        </ul>
-      ) : null}
+      {fix.errorText || fix.solutionText ? (
+        <div className="mt-3.5 space-y-2.5">
+          {fix.errorText ? (
+            <section className="rounded-lg border border-[var(--fr-border)] border-l-2 border-l-[var(--fr-danger)] bg-[var(--fr-code)] px-3 py-2.5">
+              <h3 className="text-xs font-medium text-[var(--fr-danger-ink)]">Error</h3>
+              <p className="mt-1 whitespace-pre-wrap break-words font-mono text-[12.5px] leading-relaxed text-[var(--fr-text)]">
+                {fix.errorText}
+              </p>
+            </section>
+          ) : null}
 
-      {fix.errorText ? (
-        <section className="mt-4">
-          <h3 className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-            Error
-          </h3>
-          <p className="mt-1.5 whitespace-pre-wrap break-words rounded-xl bg-rose-50/70 p-3 font-mono text-xs leading-relaxed text-rose-900 dark:bg-rose-950/30 dark:text-rose-100">
-            {fix.errorText}
-          </p>
-        </section>
-      ) : null}
-
-      {fix.solutionText ? (
-        <section className="mt-4">
-          <h3 className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-            Solution
-          </h3>
-          <p className="mt-1.5 whitespace-pre-wrap break-words rounded-xl bg-emerald-50/60 p-3 text-sm leading-relaxed text-slate-800 dark:bg-emerald-950/25 dark:text-slate-100">
-            {fix.solutionText}
-          </p>
-        </section>
+          {fix.solutionText ? (
+            <section className="rounded-lg border border-[var(--fr-border)] border-l-2 border-l-[var(--fr-success)] bg-[var(--fr-raised)] px-3 py-2.5">
+              <h3 className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--fr-success-ink)]">
+                <CheckIcon className="h-3.5 w-3.5" />
+                Solution
+              </h3>
+              <p className="mt-1 whitespace-pre-wrap break-words text-[13.5px] leading-relaxed text-[var(--fr-text)]">
+                {fix.solutionText}
+              </p>
+            </section>
+          ) : null}
+        </div>
       ) : null}
 
       {fix.note ? (
-        <section className="mt-4">
-          <h3 className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-            Note
-          </h3>
-          <p className="mt-1.5 whitespace-pre-wrap break-words rounded-xl bg-slate-50 p-3 text-sm leading-relaxed text-slate-600 dark:bg-slate-800/60 dark:text-slate-300">
-            {fix.note}
-          </p>
-        </section>
+        <p className="mt-3 whitespace-pre-wrap break-words text-[13px] leading-relaxed text-[var(--fr-text-secondary)]">
+          <span className="font-medium text-[var(--fr-text-muted)]">Note:</span> {fix.note}
+        </p>
       ) : null}
 
-      {fix.sourceUrl ? (
-        <div className="mt-4">
-          <a
-            href={fix.sourceUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="text-xs font-medium text-indigo-600 underline-offset-2 hover:text-indigo-800 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 dark:text-indigo-300 dark:hover:text-indigo-200"
-          >
-            Open source ↗
-          </a>
+      {fix.tags.length > 0 || fix.sourceUrl ? (
+        <div className="mt-3.5 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--fr-border)] pt-3">
+          {fix.tags.length > 0 ? (
+            <ul className="flex flex-wrap gap-1.5" aria-label="Tags">
+              {fix.tags.map((tag) => (
+                <li
+                  key={tag}
+                  className="rounded-md border border-[var(--fr-border)] bg-[var(--fr-raised)] px-2 py-0.5 font-mono text-[11.5px] text-[var(--fr-text-secondary)]"
+                >
+                  #{tag}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <span />
+          )}
+
+          {fix.sourceUrl ? (
+            <a
+              href={fix.sourceUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-[var(--fr-accent-ink)] underline-offset-2 transition-colors duration-150 hover:text-[var(--fr-accent)] hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--fr-accent)]"
+            >
+              Open source
+              <ExternalLinkIcon className="h-3.5 w-3.5" />
+            </a>
+          ) : null}
         </div>
       ) : null}
 
@@ -150,9 +159,9 @@ export function FixCard({
         <div
           role="alertdialog"
           aria-labelledby={confirmId}
-          className="mt-4 flex flex-col gap-3 rounded-xl border border-rose-200 bg-rose-50 p-4 dark:border-rose-900/60 dark:bg-rose-950/40 sm:flex-row sm:items-center sm:justify-between"
+          className="mt-4 flex flex-col gap-3 rounded-lg border border-[var(--fr-danger-border)] bg-[var(--fr-danger-soft)] p-3.5 sm:flex-row sm:items-center sm:justify-between"
         >
-          <p id={confirmId} className="text-sm text-rose-800 dark:text-rose-200">
+          <p id={confirmId} className="text-[13px] text-[var(--fr-danger-ink)]">
             Delete &ldquo;{fix.title}&rdquo;? This cannot be undone.
           </p>
           <div className="flex shrink-0 items-center gap-2">
@@ -161,7 +170,7 @@ export function FixCard({
               onClick={onCancelDelete}
               disabled={deleting}
               autoFocus
-              className="rounded-lg border border-rose-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 shadow-sm transition hover:bg-rose-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 disabled:cursor-not-allowed disabled:opacity-60 dark:border-rose-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-rose-950/40"
+              className="inline-flex h-8 items-center rounded-lg border border-[var(--fr-border-strong)] bg-[var(--fr-card)] px-3 text-xs font-medium text-[var(--fr-text-secondary)] transition-colors duration-150 hover:bg-[var(--fr-raised)] hover:text-[var(--fr-text)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--fr-accent)] disabled:cursor-not-allowed disabled:opacity-50"
             >
               Cancel
             </button>
@@ -170,7 +179,7 @@ export function FixCard({
               onClick={onConfirmDelete}
               disabled={deleting}
               aria-busy={deleting}
-              className="rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-rose-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 dark:focus-visible:ring-offset-slate-900"
+              className="inline-flex h-8 items-center rounded-lg bg-[var(--fr-danger)] px-3 text-xs font-medium text-white transition-colors duration-150 hover:bg-[var(--fr-danger-hover)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--fr-danger)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--fr-card)] disabled:cursor-not-allowed disabled:opacity-50"
             >
               {deleting ? 'Deleting…' : 'Delete fix'}
             </button>

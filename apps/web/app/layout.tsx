@@ -1,3 +1,6 @@
+import '@fontsource-variable/geist';
+import '@fontsource-variable/geist-mono';
+
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 
@@ -10,7 +13,7 @@ export const metadata: Metadata = {
     default: 'FixRecall Dashboard',
     template: '%s · FixRecall',
   },
-  description: 'Remember every fix. Sign in to your FixRecall account.',
+  description: 'Save debugging fixes and recall them by meaning or error code.',
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
@@ -19,7 +22,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
-      <body className="min-h-screen bg-slate-50 text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100">
+      <body className="min-h-screen bg-[var(--fr-page)] text-[var(--fr-text)] antialiased">
         {children}
       </body>
     </html>

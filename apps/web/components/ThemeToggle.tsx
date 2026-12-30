@@ -5,12 +5,7 @@ import { useEffect, useState } from 'react';
 import { MoonIcon, SunIcon } from '@/components/Icons';
 import { THEME_STORAGE_KEY, applyTheme, nextTheme, resolveTheme, type Theme } from '@/lib/theme';
 
-interface ThemeToggleProps {
-  /** Use the light-on-gradient colors when placed in the colored header. */
-  onGradient?: boolean;
-}
-
-export function ThemeToggle({ onGradient = false }: ThemeToggleProps) {
+export function ThemeToggle() {
   const [theme, setTheme] = useState<Theme>('light');
   const [ready, setReady] = useState(false);
 
@@ -43,17 +38,9 @@ export function ThemeToggle({ onGradient = false }: ThemeToggleProps) {
       aria-label={label}
       title={label}
       aria-pressed={ready ? theme === 'dark' : undefined}
-      className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${
-        onGradient
-          ? 'bg-white/10 text-white ring-1 ring-white/20 hover:bg-white/20 focus-visible:ring-white/70 focus-visible:ring-offset-transparent'
-          : 'border border-slate-200 bg-white text-slate-600 shadow-sm hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus-visible:ring-indigo-400 focus-visible:ring-offset-white dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-slate-600 dark:hover:bg-slate-800 dark:hover:text-white dark:focus-visible:ring-offset-slate-950'
-      }`}
+      className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--fr-border)] bg-[var(--fr-card)] text-[var(--fr-text-secondary)] shadow-[var(--fr-shadow-card)] transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[var(--fr-border-strong)] hover:bg-[var(--fr-raised)] hover:text-[var(--fr-text)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--fr-accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--fr-page)]"
     >
-      {theme === 'dark' ? (
-        <SunIcon className="h-4.5 w-4.5" />
-      ) : (
-        <MoonIcon className="h-4.5 w-4.5" />
-      )}
+      {theme === 'dark' ? <SunIcon className="h-4 w-4" /> : <MoonIcon className="h-4 w-4" />}
     </button>
   );
 }

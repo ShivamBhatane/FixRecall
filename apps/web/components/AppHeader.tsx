@@ -14,55 +14,52 @@ const NAV_ITEMS = [
 
 export function AppHeader({ active }: AppHeaderProps) {
   return (
-    <header className="relative overflow-hidden bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-600 text-white dark:from-indigo-800 dark:via-violet-900 dark:to-slate-900">
-      <div
-        className="pointer-events-none absolute -right-12 -top-20 h-64 w-64 rounded-full bg-white/15 blur-3xl dark:bg-indigo-400/10"
-        aria-hidden="true"
-      />
-      <div
-        className="pointer-events-none absolute -bottom-24 left-1/4 h-56 w-56 rounded-full bg-fuchsia-300/20 blur-3xl dark:bg-fuchsia-500/10"
-        aria-hidden="true"
-      />
-      <div className="relative mx-auto flex max-w-5xl flex-wrap items-center gap-3 px-4 py-5 sm:px-6">
+    <header className="border-b border-[var(--fr-border)] bg-[var(--fr-card)] dark:bg-[var(--fr-deep)]">
+      <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-4 px-4 sm:px-6">
         <Link
           href="/dashboard"
-          className="flex items-center gap-3 rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+          className="flex items-center gap-2.5 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--fr-accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--fr-card)]"
         >
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/25 backdrop-blur">
-            <LogoIcon className="h-6 w-6" />
-          </div>
-          <div className="min-w-0">
-            <p className="text-lg font-bold leading-tight tracking-tight">FixRecall</p>
-            <p className="text-xs text-indigo-100">
-              {active === 'settings' ? 'Settings' : 'Dashboard'}
-            </p>
-          </div>
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[7px] bg-[var(--fr-primary-bg)] text-[var(--fr-primary-fg)]">
+            <LogoIcon className="h-4 w-4" />
+          </span>
+          <span className="text-[15px] font-semibold tracking-[-0.01em] text-[var(--fr-text)]">
+            FixRecall
+          </span>
+          <span className="hidden text-sm text-[var(--fr-text-muted)] sm:inline" aria-hidden="true">
+            /
+          </span>
+          <span className="hidden text-[13px] font-medium text-[var(--fr-text-secondary)] sm:inline">
+            {active === 'settings' ? 'Settings' : 'Fixes'}
+          </span>
         </Link>
 
-        <nav
-          aria-label="Dashboard sections"
-          className="ml-auto flex items-center gap-1 rounded-xl bg-white/10 p-1 ring-1 ring-white/20"
-        >
-          {NAV_ITEMS.map((item) => {
-            const isActive = item.key === active;
-            return (
-              <Link
-                key={item.key}
-                href={item.href}
-                aria-current={isActive ? 'page' : undefined}
-                className={`rounded-lg px-3 py-1.5 text-sm font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70 ${
-                  isActive
-                    ? 'bg-white text-indigo-700 shadow-sm'
-                    : 'text-indigo-100 hover:bg-white/10 hover:text-white'
-                }`}
-              >
-                {item.label}
-              </Link>
-            );
-          })}
-        </nav>
+        <div className="flex items-center gap-2">
+          <nav
+            aria-label="Dashboard sections"
+            className="flex items-center gap-0.5 rounded-[9px] border border-[var(--fr-border)] bg-[var(--fr-raised)] p-[3px]"
+          >
+            {NAV_ITEMS.map((item) => {
+              const isActive = item.key === active;
+              return (
+                <Link
+                  key={item.key}
+                  href={item.href}
+                  aria-current={isActive ? 'page' : undefined}
+                  className={`rounded-[6px] px-3 py-1 text-[13px] font-medium transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--fr-accent)] ${
+                    isActive
+                      ? 'bg-[var(--fr-card)] text-[var(--fr-text)] shadow-[var(--fr-shadow-card)] dark:shadow-[var(--fr-highlight-top)]'
+                      : 'text-[var(--fr-text-secondary)] hover:text-[var(--fr-text)]'
+                  }`}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
+          </nav>
 
-        <ThemeToggle onGradient />
+          <ThemeToggle />
+        </div>
       </div>
     </header>
   );

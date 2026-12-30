@@ -27,24 +27,24 @@ export default async function SettingsPage() {
   const email = typeof claims?.email === 'string' ? claims.email : 'Google account';
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen bg-[var(--fr-page)]">
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-white focus:px-3 focus:py-2 focus:text-sm focus:font-semibold focus:text-indigo-700 focus:shadow-lg dark:focus:bg-slate-900 dark:focus:text-indigo-300"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:border focus:border-[var(--fr-border-strong)] focus:bg-[var(--fr-card)] focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-[var(--fr-text)] focus:shadow-[var(--fr-shadow-elevated)]"
       >
         Skip to main content
       </a>
       <AppHeader active="settings" />
 
-      <main id="main-content" className="mx-auto max-w-5xl space-y-6 px-4 py-8 sm:px-6">
+      <main id="main-content" className="mx-auto max-w-5xl space-y-5 px-4 py-6 sm:px-6">
         <AccountCard email={email} userId={userId} />
         <SettingsPanel />
 
-        <footer className="pb-4 text-center text-xs text-slate-400 dark:text-slate-500">
+        <footer className="pb-4 pt-2 text-center text-xs text-[var(--fr-text-muted)]">
           FixRecall settings · export your data or delete your account ·{' '}
           <Link
             href="/privacy"
-            className="rounded underline-offset-2 hover:text-slate-600 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 dark:hover:text-slate-300"
+            className="rounded underline-offset-2 transition-colors duration-150 hover:text-[var(--fr-text)] hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--fr-accent)]"
           >
             Privacy policy
           </Link>
