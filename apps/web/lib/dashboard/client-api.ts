@@ -3,10 +3,14 @@ import {
   exportResponseSchema,
   fixListResponseSchema,
   fixResponseSchema,
+  searchClickRequestSchema,
+  searchRequestSchema,
+  searchResponseSchema,
   type ApiErrorDetail,
   type ExportResponse,
   type Fix,
   type FixPatch,
+  type SearchResponse,
 } from '@fixrecall/shared';
 
 import { createClient } from '@/lib/supabase/client';
@@ -143,4 +147,36 @@ export async function exportFixes(): Promise<ExportDownload> {
 export async function deleteAccount(): Promise<void> {
   const token = await getAccessToken();
   await apiRequest(token, '/api/account', { method: 'DELETE' });
+}
+
+export async function searchFixes(query: string): Promise<SearchResponse> {
+  const parsedRequest = searchRequestSchema.safeParse({ query });
+  if (!parsedRequest.success) {
+    throw new ApiClientError(
+      400,
+      'validation_error',
+      parsedRequest.error.issues[0]?.message ?? 'Enter something to search for.',
+    );
+  }
+
+  const token = await getAccessToken();
+  const response = await apiRequest(token, '/api/search', {
+    method: 'POST',
+    body: JSON.stringify(parsedRequest.data),
+  });
+  const parsed = searchResponseSchema.safeParse(await response.json().catch(() => null));
+
+  if (!parsed.success) throw invalidResponseError();
+  return parsed.data;
+}
+
+export async function trackSearchClick(searchId: string, clickedId: string): Promise<void> {
+  const parsedRequest = searchClickRequestSchema.safeParse({ searchId, clickedId });
+  if (!parsedRequest.success) return;
+
+  const token = await getAccessToken();
+  await apiRequest(token, '/api/search/click', {
+    method: 'POST',
+    body: JSON.stringify(parsedRequest.data),
+  });
 }
